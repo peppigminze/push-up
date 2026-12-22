@@ -1,9 +1,11 @@
 // Bei jeder Änderung an der App VERSION erhöhen, sonst bekommen installierte Handys kein Update.
-const VERSION = 9;
+const VERSION = 10;
 const SHELL = `liegestuetz-app-${VERSION}`, MODEL = 'liegestuetz-modell-1';
-const FILES = ['./', 'index.html', 'app.css', 'manifest.webmanifest',
-  ...['app', 'plan', 'store', 'counter', 'camera', 'sound', 'assets', 'push', 'config'].map((f) => `js/${f}.js`),
-  'fonts/onest-latin-400-normal.woff2', 'fonts/onest-latin-600-normal.woff2', 'fonts/onest-latin-800-normal.woff2',
+// Firebase für das Konto: feste Version, wird beim ersten Laden gespeichert, damit das Konto offline startet.
+const SDK = 'liegestuetz-sdk-1', SDK_URL = 'https://www.gstatic.com/firebasejs/';
+const FILES = ['./', 'index.html', 'app.css', 'pm-kit.js', 'pm-cloud.js', 'pm-friends.js', 'manifest.webmanifest',
+  ...['app', 'plan', 'store', 'counter', 'camera', 'sound', 'assets', 'push', 'config', 'ui', 'bar', 'merge', 'cloud', 'konto'].map((f) => `js/${f}.js`),
+  'fonts/sora-latin-wght-normal.woff2', 'fonts/big-shoulders-latin-wght-normal.woff2', 'fonts/jetbrains-mono-latin-wght-normal.woff2',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
@@ -15,6 +17,16 @@ self.addEventListener('activate', (e) => {
 });
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
+  if (e.request.method === 'GET' && url.href.startsWith(SDK_URL)) {
+    e.respondWith((async () => {
+      const c = await caches.open(SDK), hit = await c.match(e.request.url);
+      if (hit) return hit;
+      const res = await fetch(e.request);
+      if (res.ok) await c.put(e.request.url, res.clone());
+      return res;
+    })());
+    return;
+  }
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   e.respondWith((async () => {
     const opt = { ignoreSearch: true };

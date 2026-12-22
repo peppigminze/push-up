@@ -3,13 +3,17 @@ const KEY = 'liegestuetz-jahr';
 const DEFAULTS = { sound: 'voice', sens: 'normal', facing: 'user', times: ['09:00', '17:00', '21:00', '23:00'] };
 let data = read();
 
-function clean(raw) {
+export function cleanDays(raw) {
   const days = {};
-  for (const [k, e] of Object.entries(raw?.days ?? {})) {
+  for (const [k, e] of Object.entries(raw ?? {})) {
     if (!isKey(k) || !Number.isInteger(e?.count) || e.count < 1 || e.count > 9999) continue;
     days[k] = { count: e.count, manual: Number.isInteger(e.manual) ? Math.max(0, Math.min(e.count, e.manual)) : 0 };
     if (typeof e.doneOn === 'string' && isKey(e.doneOn)) days[k].doneOn = e.doneOn;
   }
+  return days;
+}
+function clean(raw) {
+  const days = cleanDays(raw?.days);
   const s = { ...DEFAULTS, ...raw?.settings };
   if (!['voice', 'beep', 'off'].includes(s.sound)) s.sound = DEFAULTS.sound;
   if (!['easy', 'normal', 'strict'].includes(s.sens)) s.sens = DEFAULTS.sens;
@@ -31,6 +35,8 @@ export function setDay(key, entry) {
   if (entry.count) data.days[key] = entry; else delete data.days[key];
   return save();
 }
+/** Ersetzt alle Tage, z. B. nach dem Abgleich mit dem Konto. */
+export function setDays(days) { data.days = days; return save(); }
 export function setSetting(name, value) { data.settings[name] = value; return save(); }
 export const exportJson = () => JSON.stringify(data, null, 2);
 /** Übernimmt pro Tag den höheren Stand, damit ein alter Export nichts löscht. */

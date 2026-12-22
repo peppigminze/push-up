@@ -27,13 +27,15 @@ Handykamera zählt.
 ## Ansichten
 
 1. **Heute**: laufende Woche, Tagesziel, Fortschritt, Startknopf, älteste Lücke mit Knopf zum
-   Nachholen, ganzes Jahr als kleine Punktübersicht.
-2. **Jahr**: alle Tage als Punkte, nach Monaten. Zustände müssen auch ohne Farbe
+   Nachholen, ganzes Jahr als kleine Übersicht.
+2. **Jahr**: alle Tage als Felder, nach Monaten. Zustände müssen auch ohne Farbe
    unterscheidbar sein: erreicht, nachgeholt, von Hand, angefangen, Lücke, heute, künftig.
    Tippen öffnet den Tag mit Start- oder Nachholknopf und Korrektur von Hand.
-3. **Optionen**: Ton, Empfindlichkeit, Erinnerungen mit eigenen Uhrzeiten, Sicherung
+3. **Rangliste**: alle (freiwillig) oder Freunde, mit Anfragen. Es zählen Tage, die die Kamera
+   belegt hat, danach Liegestütze. Von Hand Erreichtes steht daneben. Freunde sehen auch den heutigen Stand.
+4. **Optionen**: Konto, Ton, Empfindlichkeit, Erinnerungen mit eigenen Uhrzeiten, Sicherung
    exportieren und importieren, Offline-Status.
-4. **Kamera**: Livebild, grosse Zahl, Tiefenanzeige, klare Hinweise zur Position.
+5. **Kamera**: Livebild, grosse Zahl, Tiefenanzeige, klare Hinweise zur Position.
 
 ## Zählung
 
@@ -61,19 +63,20 @@ Handykamera zählt.
   heutigen Stand kennt. Alles andere läuft ohne Server. Für Android-Handys,
   bei denen Chrome Google-Push nicht erreicht, bietet der Worker einen privaten
   Kanal für die ntfy-App an.
-- Keine Konten oder Analyse. Keine externen Dateien. Eine Content
-  Security Policy mit `connect-src` nur auf die eigene Seite und den Dienst blockiert auch die Nutzungsstatistik,
+- Konto freiwillig (peppigminze-Konto über `pm-cloud.js`). Beim ersten Anmelden wird der Stand übernommen,
+  danach gleichen sich Geräte ab, ohne Korrekturen zu verlieren oder doppelt zu zählen. Daten und Konto lassen sich löschen.
+- Keine Analyse. Externe Dateien nur für das Konto (Firebase). Eine Content
+  Security Policy, die nur die eigene Seite, den Dienst und die drei Firebase-Adressen erlaubt, blockiert auch die Nutzungsstatistik,
   die MediaPipe sonst an Google schickt.
 - Kamerabilder werden nie gespeichert oder übertragen.
 - Verständliche Meldungen bei verweigerter oder fehlender Kamera.
 
 ## Gestaltung
 
-Moderne Fitness-App: dunkler Graphit, eine kräftige Farbe (Orange), flache runde
-Formen, sehr grosse Zahlen. Signatur ist die Tageskarte, die sich beim Trainieren
-von unten mit Orange füllt; die Zahl wechselt an der Füllkante die Farbe. Punkte:
-Orange = mit Kamera erreicht, blauer Ring = nachgeholt, Weiss = von Hand, roter
-Ring = Lücke. Schwebende Navigation. Schrift: Onest. Tippflächen mindestens 44 px, sichtbarer Tastaturfokus,
+Gym-Stil in Schwarz und Rot, ohne Hanteln und Turnhalle: kantige Flächen, sehr grosse, schmale, fette Zahlen, Titel
+in Versalien. Signatur ist die Tageskarte, die sich beim Trainieren von unten mit schräger Kante rot füllt,
+und die Strichliste darin. Felder: Rot = mit Kamera erreicht, roter Rahmen = nachgeholt, Weiss = von Hand,
+halb gefüllt = angefangen, durchgestrichen = Lücke. Schwebende Navigation. Schriften: Big Shoulders (Titel), Sora (Text), JetBrains Mono. Leiste oben: `pm-kit.js`. Tippflächen mindestens 44 px, sichtbarer Tastaturfokus,
 reduzierte Bewegung respektieren.
 
 ## Fertig, wenn

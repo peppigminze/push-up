@@ -48,3 +48,16 @@ export function editByHand(key, old, delta, todayKey) {
 export const cameraCount = (entry) => (entry?.count ?? 0) - (entry?.manual ?? 0);
 /** Tag erreicht, aber nicht allein mit der Kamera belegt */
 export const byHand = (key, entry) => (entry?.count ?? 0) >= goalOf(key) && cameraCount(entry) < goalOf(key);
+
+/** Zusammenfassung für Rangliste und Freunde. Es zählt, was die Kamera belegt hat. */
+export function standOf(days, todayKey) {
+  const year = Math.max(START_YEAR, +todayKey.slice(0, 4)), s = { year, days: 0, hand: 0, total: 0 };
+  for (const [k, e] of Object.entries(days)) {
+    if (+k.slice(0, 4) !== year || k > todayKey) continue;
+    s.total += cameraCount(e);
+    if (e.count >= goalOf(k)) { if (byHand(k, e)) s.hand++; else s.days++; }
+  }
+  s.total = Math.min(999999, s.total);
+  // Ein Feld zum Sortieren: Jahr, dann Tage, dann Liegestütze (gleich gerechnet in firestore.rules)
+  return { ...s, rank: year * 1e9 + s.days * 1e6 + s.total };
+}

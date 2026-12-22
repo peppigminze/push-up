@@ -2,6 +2,7 @@
 
 Handy-App für 2027: am 1. Januar ein Liegestütz, danach jeden Tag einer mehr.
 Die Kamera zählt mit, verpasste Tage lassen sich nachholen, von Hand Eingetragenes ist markiert, alles läuft offline.
+Mit dem peppigminze-Konto ist der Stand auf allen Geräten gleich, dazu gibt es Rangliste und Freunde. Ohne Konto geht alles andere wie bisher.
 
 **App:** https://pushup.peppigminze.com/
 
@@ -26,6 +27,14 @@ sonst blockiert der Browser die Anfragen. Auf dem iPhone gehen Erinnerungen nur 
 Die App [ntfy](https://ntfy.sh) holt die Erinnerungen dann direkt beim eigenen Worker ab (`worker/src/ntfy.js`),
 der öffentliche ntfy-Server ist nicht beteiligt.
 
+## Konto, Rangliste, Freunde
+
+- Konto und Datenbank: `pm-cloud.js` (Firebase-Projekt `silvanos-1e7a0`, App-ID `push-up`), Freunde: `pm-friends.js`. Beide wie `pm-kit.js` byte-gleich aus `peppigminze.com/shared/`, nie hier ändern.
+- Regeln: `nexus/firebase/firestore.rules`, Abschnitte 2e und 2f, mit Emulator-Test in `nexus/firebase/test`.
+- `js/cloud.js` gleicht ab, `js/merge.js` führt zwei Stände zusammen, `js/konto.js` ist die Oberfläche.
+- Google wird erst angefragt, wenn jemand ein Konto benutzt oder die Rangliste öffnet.
+- Lokal testen: Firebase-Emulatoren (Auth 9099, Firestore 8089) starten und `http://localhost:8000/?emu` öffnen. Die CSP erlaubt die Emulatoren nicht, der Testbrowser muss sie umgehen (Playwright: `bypassCSP`).
+
 ## Entwickeln
 
 - `npm start` startet einen lokalen Server, `npm test` die Tests. Kein Build-Schritt.
@@ -34,4 +43,4 @@ der öffentliche ntfy-Server ist nicht beteiligt.
 - `PROMPT.md` ist der Prompt, nach dem die App gebaut wurde.
 
 Die Bewegungserkennung ist [MediaPipe](https://github.com/google-ai-edge/mediapipe) (Apache 2.0),
-die Schrift Onest (SIL OFL). Beide liegen mit Lizenz im Repo.
+die Schriften Sora, Big Shoulders und JetBrains Mono (SIL OFL). Alles liegt mit Lizenz im Repo.

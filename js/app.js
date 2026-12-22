@@ -4,32 +4,30 @@ import * as sound from './sound.js';
 import { Session } from './camera.js';
 import { modelReady, loadModel } from './assets.js';
 import * as push from './push.js';
+import { $, el, num, tally, toast } from './ui.js';
+import * as cloud from './cloud.js';
+import * as konto from './konto.js';
+import { mountBar } from './bar.js';
 
 // Kamera, Offline-Modus und Benachrichtigungen gibt es nur über HTTPS.
 if (location.protocol === 'http:' && !['localhost', '127.0.0.1'].includes(location.hostname)) location.replace(location.href.replace('http:', 'https:'));
 
-const $ = (id) => document.getElementById(id);
 const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
-/** Klasse für den Punkt: erreichte Tage mit Handeintrag bekommen ein eigenes Aussehen. */
+/** Klasse für das Feld: erreichte Tage mit Handeintrag bekommen ein eigenes Aussehen. */
 const lookOf = (k, s) => (P.byHand(k, store.days()[k]) ? 'hand' : s);
 const LABEL = { done: 'erreicht', late: 'nachgeholt', hand: 'von Hand eingetragen', partial: 'angefangen', gap: 'Lücke', today: 'heute offen', future: 'kommt noch' };
 const today = () => P.keyOf(new Date());
 const long = (k, weekday = true) => P.parseKey(k).toLocaleDateString('de-CH', { ...(weekday && { weekday: 'long' }), day: 'numeric', month: 'long' });
 const short = (k) => { const d = P.parseKey(k); return `${d.getDate()}. ${MONTHS[d.getMonth()]}`; };
-const num = (n) => n.toLocaleString('de-CH');
 const pushups = (n) => (n === 1 ? '1 Liegestütz' : `${num(n)} Liegestütze`);
-const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const countOf = (k) => store.days()[k]?.count ?? 0;
 
 let view = 'today', openDay = null, session = null, rendered = '';
 
-function toast(text) {
-  const t = $('toast'); t.textContent = text; t.hidden = false;
-  clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 4000);
-}
 function save(key, entry) {
-  push.syncSoon();
-  if (!store.setDay(key, entry)) toast('Speichern fehlgeschlagen. Der Speicher deines Handys ist voll oder gesperrt.');
+  const ok = store.setDay(key, entry);
+  push.syncSoon(); cloud.syncSoon();
+  if (!ok) toast('Speichern fehlgeschlagen. Der Speicher deines Handys ist voll oder gesperrt.');
 }
 
 /* ---------- Heute ---------- */
@@ -40,9 +38,13 @@ function renderToday() {
   const face = (name, text) => { for (const n of document.querySelectorAll(`[data-h=${name}]`)) n.textContent = text; };
   face('ring', started ? `Tag ${goal}` : 'Start am 1. Januar');
   face('have', started && have ? `${num(have)} von ${num(goal)}` : '');
-  $('t-hero').style.setProperty('--p', `${started ? Math.min(100, have / goal * 100) : 100}%`);
+  const p = started ? Math.min(100, have / goal * 100) : 0;
+  $('t-hero').style.setProperty('--p', `${p}%`); $('t-hero').dataset.fill = p === 0 ? 'none' : p === 100 ? 'full' : 'part';
+  $('t-hero').classList.toggle('soon', !started);
+  for (const t of document.querySelectorAll('[data-h=tally]')) t.replaceChildren(...(started ? [tally(goal, Math.min(have, goal))] : []));
   renderWeek(started, key, year);
-  $('t-start').hidden = !started;
+  $('t-start').hidden = !started; $('t-start').className = done ? 'btn' : 'btn main';
+  $('t-konto').hidden = !['off', 'out'].includes(cloud.state.status);
   $('t-practice').className = started ? 'btn' : 'btn main';
   if (!started) {
     face('num', before);
@@ -90,7 +92,7 @@ function renderWeek(started, key, year) {
     box.append(cell);
   });
 }
-/** Punkt für einen Tag, mit dem Tagesziel als Zahl. Öffnet den Tag. */
+/** Feld für einen Tag, mit dem Tagesziel als Zahl. Öffnet den Tag. */
 function dayDot(k, todayKey) {
   const e = store.days()[k], s = P.stateOf(k, e, todayKey), look = lookOf(k, s), goal = P.goalOf(k);
   const b = el('button', `dot ${look}`, goal);
@@ -111,7 +113,7 @@ function renderYear() {
   $('y-ok').textContent = ok; $('y-okl').textContent = ok === 1 ? 'Tag erreicht' : 'Tage erreicht';
   $('y-gap').textContent = gaps; $('y-gapl').textContent = gaps === 1 ? 'Lücke' : 'Lücken';
   $('y-total').textContent = num(total);
-  $('y-sum').textContent = `${hand ? `${hand === 1 ? '1 Tag ist' : `${hand} Tage sind`} von Hand eingetragen. ` : ''}Die Zahl im Punkt ist das Tagesziel.`;
+  $('y-sum').textContent = `${hand ? `${hand === 1 ? '1 Tag ist' : `${hand} Tage sind`} von Hand eingetragen. ` : ''}Die Zahl im Feld ist das Tagesziel.`;
   const wrap = $('y-months'); wrap.replaceChildren();
   MONTHS.forEach((name, m) => {
     const box = el('section', 'month'), head = el('header'), grid = el('div', 'grid');
@@ -208,7 +210,7 @@ function endSession() {
   session?.stop(); session = null;
   $('cam').hidden = true; $('cam').classList.remove('pop');
   document.body.style.overflow = ''; $('main').inert = false; document.querySelector('nav').inert = false;
-  render(); refreshOffline(); push.syncSoon(0);
+  render(); refreshOffline(); push.syncSoon(0); cloud.syncSoon(0);
 }
 $('c-end').onclick = endSession;
 $('c-flip').onclick = async () => {
@@ -220,11 +222,11 @@ $('t-start').onclick = () => startSession(today());
 $('t-practice').onclick = () => startSession(null);
 
 /* ---------- Einstellungen ---------- */
-for (const seg of document.querySelectorAll('.seg')) seg.onchange = (e) => store.setSetting(seg.dataset.setting, e.target.value);
+for (const seg of document.querySelectorAll('.seg[data-setting]')) seg.onchange = (e) => store.setSetting(seg.dataset.setting, e.target.value);
 function renderSettings() {
   const s = store.settings();
   for (const n of ['sound', 'sens']) document.querySelector(`input[name=${n}][value=${s[n]}]`).checked = true;
-  renderPush();
+  renderPush(); konto.renderKonto();
 }
 /* Erinnerungen */
 let pushBusy = false;
@@ -300,7 +302,7 @@ $('s-export').onclick = () => giveFile(`liegestuetze-${today()}.json`, 'applicat
 $('s-import').onclick = () => $('s-file').click();
 $('s-file').onchange = async (e) => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try { const n = store.importJson(await f.text()); renderSettings(); toast(n === 1 ? '1 Tag übernommen.' : `${n} Tage übernommen.`); }
+  try { const n = store.importJson(await f.text()); renderSettings(); cloud.syncSoon(0); toast(n === 1 ? '1 Tag übernommen.' : `${n} Tage übernommen.`); }
   catch { toast('Das ist keine Sicherung dieser App.'); }
 };
 async function refreshOffline() {
@@ -320,9 +322,9 @@ $('s-load').onclick = fetchModel;
 /* ---------- Rahmen ---------- */
 function render() {
   rendered = today();
-  for (const v of ['today', 'year', 'settings']) $(`v-${v}`).hidden = v !== view;
+  for (const v of ['today', 'year', 'rank', 'settings']) $(`v-${v}`).hidden = v !== view;
   for (const b of document.querySelectorAll('nav button')) b.dataset.view === view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
-  ({ today: renderToday, year: renderYear, settings: renderSettings })[view]();
+  ({ today: renderToday, year: renderYear, rank: konto.renderRank, settings: renderSettings })[view]();
 }
 function go(v) {
   view = v; render(); scrollTo(0, 0);
@@ -330,13 +332,14 @@ function go(v) {
 }
 for (const b of document.querySelectorAll('nav button')) b.onclick = () => go(b.dataset.view);
 $('t-mini').onclick = () => go('year');
+$('t-kontobtn').onclick = () => konto.openLogin('login');
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if (session) endSession(); push.syncSoon(0); return; }
   if (!$('day').open) { store.reload(); render(); }
   push.syncSoon(0);
 });
-setInterval(() => { if (rendered !== today() && !session && !$('day').open) render(); }, 30000);
+setInterval(() => { if (rendered !== today() && !session && !$('day').open) { render(); cloud.syncSoon(0); } }, 30000);
 addEventListener('storage', () => { store.reload(); if (!session && !$('day').open) render(); });
 
 function installTip() {
@@ -350,6 +353,16 @@ function installTip() {
   }
 }
 
+cloud.pauseWhile(() => !!session);
+cloud.onChange((what) => {
+  if (what === 'days') push.syncSoon(0);
+  if (session) return;
+  // Offene Fenster nicht zurücksetzen, aber mit dem neuen Stand zeigen
+  if (what === 'days' && $('day').open) renderDay();
+  else if (view === 'today' || (view === 'year' && what === 'days')) render();
+});
+konto.init({ shown: () => view, go });
+mountBar({ isHome: () => view === 'today', inCamera: () => !!session, onSound: () => { if (view === 'settings') renderSettings(); } });
 render(); installTip();
 navigator.storage?.persist?.().catch(() => {});
 if ('serviceWorker' in navigator) {

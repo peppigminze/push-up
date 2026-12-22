@@ -259,14 +259,20 @@ $('p-add').onclick = () => {
   const have = store.settings().times;
   setTimes([...have, ['12:00', '19:00', '07:00', '15:00', '10:00', '20:00', '18:00', '22:00', '08:00'].find((t) => !have.includes(t))]);
 };
+function pushError(e) {
+  if (!navigator.onLine) return 'Du bist offline. Verbinde dich mit dem Internet und versuche es nochmals.';
+  if (e.name === 'AbortError') return 'Der Browser konnte sich nicht für Benachrichtigungen anmelden. Öffne die App in Chrome und prüfe, ob die Google-Play-Dienste aktiv sind. (AbortError)';
+  if (e instanceof TypeError) return 'Der Erinnerungsdienst ist nicht erreichbar. Versuche es in ein paar Minuten nochmals.';
+  return `Das hat nicht geklappt. (${e.name}: ${e.message})`;
+}
 async function pushAction(fn, fail) {
   if (pushBusy) return;
   pushBusy = true; renderPush('Einen Moment.');
-  let msg; try { msg = await fn(); } catch (e) { console.warn(e); msg = e.name === 'Denied' ? undefined : fail; }
+  let msg; try { msg = await fn(); } catch (e) { console.warn(e); msg = e.name === 'Denied' ? undefined : typeof fail === 'function' ? fail(e) : fail; }
   pushBusy = false; renderPush(msg);
 }
 $('p-link').onclick = () => pushAction(() => push.connect($('p-url').value), 'Unter dieser Adresse antwortet kein Erinnerungsdienst.');
-$('p-toggle').onclick = () => pushAction(push.isOn() ? push.disable : push.enable, 'Das hat nicht geklappt. Prüfe die Internetverbindung und versuche es nochmals.');
+$('p-toggle').onclick = () => pushAction(push.isOn() ? push.disable : push.enable, pushError);
 $('p-test').onclick = () => pushAction(async () => { await push.test(); return 'Testnachricht verschickt. Sie sollte in wenigen Sekunden ankommen.'; }, 'Die Testnachricht ging nicht raus. Warte kurz und versuche es nochmals.');
 
 async function giveFile(name, type, text) {

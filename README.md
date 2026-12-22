@@ -15,7 +15,7 @@ Ordner `/ (root)`, dann *Save*.
 - **iPhone:** Link in Safari öffnen, «Teilen», «Zum Home-Bildschirm».
 - **Android:** Link in Chrome öffnen, Menü, «Zum Startbildschirm hinzufügen».
 
-Danach die App einmal mit Internet öffnen, bis unter *Einstellungen* «Bereit» steht
+Danach die App einmal mit Internet öffnen, bis unter *Optionen* «Bereit» steht
 (rund 20 MB, einmalig).
 
 ## Entwickeln
@@ -26,4 +26,4 @@ Danach die App einmal mit Internet öffnen, bis unter *Einstellungen* «Bereit»
 - `PROMPT.md` ist der Prompt, nach dem die App gebaut wurde.
 
 Die Bewegungserkennung ist [MediaPipe](https://github.com/google-ai-edge/mediapipe) (Apache 2.0),
-die Schrift Archivo (SIL OFL). Beide liegen mit Lizenz im Repo.
+die Schrift Onest (SIL OFL). Beide liegen mit Lizenz im Repo.

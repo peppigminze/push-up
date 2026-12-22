@@ -26,12 +26,12 @@ Handykamera zählt.
 
 ## Ansichten
 
-1. **Heute**: Tagesziel, Fortschritt, Startknopf, älteste Lücke mit Knopf zum
+1. **Heute**: laufende Woche, Tagesziel, Fortschritt, Startknopf, älteste Lücke mit Knopf zum
    Nachholen, ganzes Jahr als kleine Punktübersicht.
 2. **Jahr**: alle Tage als Punkte, nach Monaten. Zustände müssen auch ohne Farbe
    unterscheidbar sein: erreicht, nachgeholt, von Hand, angefangen, Lücke, heute, künftig.
    Tippen öffnet den Tag mit Start- oder Nachholknopf und Korrektur von Hand.
-3. **Einstellungen**: Ton, Empfindlichkeit, Kalender-Erinnerung, Sicherung
+3. **Optionen**: Ton, Empfindlichkeit, Kalender-Erinnerung, Sicherung
    exportieren und importieren, Offline-Status.
 4. **Kamera**: Livebild, grosse Zahl, Tiefenanzeige, klare Hinweise zur Position.
 
@@ -63,11 +63,11 @@ Handykamera zählt.
 
 ## Gestaltung
 
-Die Welt ist der Kraftraum: schwarzer Gummiboden mit farbigen Sprenkeln,
-Hantelscheiben in Wettkampffarben, Kreide. Das Tagesziel steht auf einer grossen
-Scheibe, deren Rand sich rot füllt. Jeder Tag im Jahr ist eine kleine Scheibe:
-Rot = mit Kamera erreicht, Blau = nachgeholt, Kreideweiss = von Hand, gelber
-Ring = Lücke. Schrift: Archivo Black für Zahlen und Titel, Archivo für Text. Tippflächen mindestens 44 px, sichtbarer Tastaturfokus,
+Moderne Fitness-App: dunkler Graphit, eine kräftige Farbe (Orange), flache runde
+Formen, sehr grosse Zahlen. Signatur ist die Tageskarte, die sich beim Trainieren
+von unten mit Orange füllt; die Zahl wechselt an der Füllkante die Farbe. Punkte:
+Orange = mit Kamera erreicht, blauer Ring = nachgeholt, Weiss = von Hand, roter
+Ring = Lücke. Schwebende Navigation. Schrift: Onest. Tippflächen mindestens 44 px, sichtbarer Tastaturfokus,
 reduzierte Bewegung respektieren.
 
 ## Fertig, wenn

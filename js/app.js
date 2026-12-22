@@ -33,20 +33,24 @@ function renderToday() {
   const now = new Date(), key = today(), before = P.daysUntilStart(now), year = P.challengeYear(now);
   const started = before <= 0, goal = started ? P.goalOf(key) : 1, have = started ? countOf(key) : 0, done = started && have >= goal;
   $('t-date').textContent = long(key);
-  $('t-ring').textContent = started ? `Tag ${goal} von ${P.daysInYear(year)}` : `Start am 1. Januar ${year}`;
-  $('t-plate').classList.toggle('full', done);
-  $('t-tape').style.strokeDasharray = `${started ? Math.min(100, have / goal * 100) : 0} 100`;
+  const face = (name, text) => { for (const n of document.querySelectorAll(`[data-h=${name}]`)) n.textContent = text; };
+  face('ring', started ? `Tag ${goal}` : 'Start am 1. Januar');
+  face('have', started && have ? `${num(have)} von ${num(goal)}` : '');
+  $('t-hero').style.setProperty('--p', `${started ? Math.min(100, have / goal * 100) : 100}%`);
+  renderWeek(started, key, year);
   $('t-start').hidden = !started;
-  $('t-practice').className = `btn ${started ? 'line' : 'main'}`;
+  $('t-practice').className = started ? 'btn' : 'btn main';
   if (!started) {
-    $('t-num').textContent = before;
-    $('t-unit').textContent = before === 1 ? 'Tag bis zum Start' : 'Tage bis zum Start';
+    face('num', before);
+    face('unit', before === 1 ? 'Tag bis zum Start' : 'Tage bis zum Start');
     $('t-note').textContent = 'Am 1. Januar beginnst du mit einem Liegestütz. Danach kommt jeden Tag einer dazu. Teste bis dahin die Kamera.';
   } else {
-    $('t-num').textContent = num(done ? have : goal - have);
-    $('t-unit').textContent = done ? (have === 1 ? 'Liegestütz geschafft' : 'Liegestütze geschafft') : have ? `von ${num(goal)} übrig` : goal === 1 ? 'Liegestütz' : 'Liegestütze';
+    const big = num(done ? have : goal - have);
+    face('num', big);
+    for (const f of document.querySelectorAll('.face')) f.classList.toggle('long', big.length > 2);
+    face('unit', done ? (have === 1 ? 'Liegestütz geschafft' : 'Liegestütze geschafft') : have ? 'noch heute' : goal === 1 ? 'Liegestütz' : 'Liegestütze');
     $('t-note').textContent = done ? (key.endsWith('12-31') ? 'Das war der letzte Tag des Jahres.' : `Morgen sind es ${num(goal + 1)}.`)
-      : have ? `${num(have)} sind schon gezählt.` : 'Du kannst sie auf mehrere Runden verteilen.';
+      : 'Du kannst sie auf mehrere Runden verteilen.';
     const hand = store.days()[key]?.manual ?? 0;
     if (hand) $('t-note').textContent += ` Davon ${num(hand)} von Hand eingetragen.`;
     $('t-start').textContent = done ? 'Weitere machen' : have ? 'Weiterzählen' : 'Kamera starten';
@@ -71,6 +75,27 @@ function renderToday() {
   $('t-minitext').textContent = `${ok} von ${P.daysInYear(year)} Tagen erreicht`;
 }
 
+function renderWeek(started, key, year) {
+  const box = $('t-week'); box.hidden = !started; box.replaceChildren();
+  if (!started) return;
+  const d = P.parseKey(key), monday = d.getDate() - (d.getDay() + 6) % 7;
+  ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].forEach((w, i) => {
+    const k = P.keyOf(new Date(d.getFullYear(), d.getMonth(), monday + i)), cell = el('div', k === key ? 'now' : '', w);
+    // Tage ausserhalb des Challenge-Jahrs bleiben leer
+    cell.append(+k.slice(0, 4) === year ? dayDot(k, key) : el('i', 'dot'));
+    box.append(cell);
+  });
+}
+/** Punkt für einen Tag, mit dem Tagesziel als Zahl. Öffnet den Tag. */
+function dayDot(k, todayKey) {
+  const e = store.days()[k], s = P.stateOf(k, e, todayKey), look = lookOf(k, s), goal = P.goalOf(k);
+  const b = el('button', `dot ${look}`, goal);
+  if (s === 'partial') b.style.setProperty('--p', `${e.count / goal * 100}%`);
+  b.setAttribute('aria-label', `${short(k)}, ${pushups(goal)}, ${LABEL[look]}${look === 'hand' && s === 'late' ? ', nachgeholt' : ''}`);
+  b.dataset.key = k; b.onclick = () => showDay(k);
+  return b;
+}
+
 /* ---------- Jahr ---------- */
 function renderYear() {
   const key = today(), year = P.challengeYear(new Date()), keys = P.yearKeys(year), days = store.days();
@@ -79,7 +104,10 @@ function renderYear() {
   const ok = st.filter((s) => s === 'done' || s === 'late').length, gaps = st.filter((s) => s === 'gap' || s === 'partial').length;
   const total = keys.reduce((s, k) => s + (days[k]?.count ?? 0), 0);
   const hand = keys.filter((k) => P.byHand(k, days[k])).length;
-  $('y-sum').textContent = `${ok === 1 ? '1 Tag' : `${ok} Tage`} erreicht${hand ? `, davon ${hand} von Hand` : ''}. ${gaps === 1 ? '1 Lücke' : `${gaps} Lücken`}, ${pushups(total)}. Die Zahl auf der Scheibe ist das Tagesziel.`;
+  $('y-ok').textContent = ok; $('y-okl').textContent = ok === 1 ? 'Tag erreicht' : 'Tage erreicht';
+  $('y-gap').textContent = gaps; $('y-gapl').textContent = gaps === 1 ? 'Lücke' : 'Lücken';
+  $('y-total').textContent = num(total);
+  $('y-sum').textContent = `${hand ? `${hand === 1 ? '1 Tag ist' : `${hand} Tage sind`} von Hand eingetragen. ` : ''}Die Zahl im Punkt ist das Tagesziel.`;
   const wrap = $('y-months'); wrap.replaceChildren();
   MONTHS.forEach((name, m) => {
     const box = el('section', 'month'), head = el('header'), grid = el('div', 'grid');
@@ -87,11 +115,8 @@ function renderYear() {
     head.append(el('h2', '', name), el('span', '', `${idx.filter((i) => st[i] === 'done' || st[i] === 'late').length} von ${idx.length}`));
     for (const w of ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']) grid.append(el('span', '', w));
     idx.forEach((i, n) => {
-      const k = keys[i], look = lookOf(k, st[i]), b = el('button', `dot ${look}`, i + 1);
+      const k = keys[i], b = dayDot(k, key);
       if (!n) b.style.gridColumnStart = (P.parseKey(k).getDay() + 6) % 7 + 1;
-      if (st[i] === 'partial') b.style.setProperty('--p', `${days[k].count / (i + 1) * 100}%`);
-      b.setAttribute('aria-label', `${short(k)}, ${pushups(i + 1)}, ${LABEL[look]}${look === 'hand' && st[i] === 'late' ? ', nachgeholt' : ''}`);
-      b.dataset.key = k; b.onclick = () => showDay(k);
       grid.append(b);
     });
     box.append(head, grid); wrap.append(box);
@@ -125,7 +150,7 @@ $('d-close').onclick = () => $('day').close();
 $('day').onclick = (e) => { if (e.target === $('day')) $('day').close(); };
 $('day').onclose = () => {
   const y = scrollY; render(); scrollTo(0, y);
-  document.querySelector(`[data-key="${openDay}"]`)?.focus({ preventScroll: true });
+  document.querySelector(`#v-${view} [data-key="${openDay}"]`)?.focus({ preventScroll: true });
 };
 $('d-start').onclick = () => { const k = openDay; $('day').close(); startSession(k); };
 
@@ -241,7 +266,7 @@ function render() {
 }
 function go(v) {
   view = v; render(); scrollTo(0, 0);
-  if (v === 'year') document.querySelector('.dot.today[data-key]')?.scrollIntoView({ block: 'center' });
+  if (v === 'year') document.querySelector(`#v-year [data-key="${today()}"]`)?.scrollIntoView({ block: 'center' });
 }
 for (const b of document.querySelectorAll('nav button')) b.onclick = () => go(b.dataset.view);
 $('t-mini').onclick = () => go('year');

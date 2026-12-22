@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Liegestütz-Jahr</title>
 <meta name="description" content="Jeden Tag ein Liegestütz mehr. Die Kamera zählt mit, auch offline.">
-<meta name="theme-color" content="#141517">
+<meta name="theme-color" content="#14171c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -20,26 +20,18 @@
 <main id="main">
   <section id="v-today" class="view">
     <h1 id="t-date"></h1>
-    <div class="plate" id="t-plate">
-      <svg viewBox="0 0 320 320" aria-hidden="true">
-        <defs><path id="arc" d="M52 160a108 108 0 0 1 216 0"/></defs>
-        <circle cx="160" cy="160" r="156" class="p-rubber"/>
-        <circle cx="160" cy="160" r="143" class="p-track"/>
-        <circle cx="160" cy="160" r="143" class="p-tape" id="t-tape" pathLength="100" transform="rotate(-90 160 160)"/>
-        <circle cx="160" cy="160" r="129" class="p-groove"/>
-        <circle cx="160" cy="160" r="94" class="p-hub"/>
-        <text class="p-text"><textPath href="#arc" startOffset="50%" id="t-ring"></textPath></text>
-        <path d="M66 214l-13 8M254 214l13 8M160 268v15" class="p-cast"/>
-      </svg>
-      <p class="centre"><strong id="t-num"></strong><span id="t-unit"></span></p>
+    <div id="t-week" class="week"></div>
+    <div class="hero" id="t-hero">
+      <div class="face"><p><span data-h="ring"></span><span data-h="have"></span></p><div><strong id="t-num" data-h="num"></strong><div class="unit" id="t-unit" data-h="unit"></div></div></div>
+      <div class="face fill" aria-hidden="true"><p><span data-h="ring"></span><span data-h="have"></span></p><div><strong data-h="num"></strong><div class="unit" data-h="unit"></div></div></div>
     </div>
     <p id="t-note" class="note"></p>
     <div class="actions">
       <button class="btn main" id="t-start"></button>
-      <button class="btn line" id="t-practice">Übungsrunde ohne Wertung</button>
+      <button class="btn" id="t-practice">Übungsrunde ohne Wertung</button>
     </div>
     <div id="t-gap" class="gapbar" hidden>
-      <p id="t-gaptext"></p><button class="btn red" id="t-catch"></button>
+      <p id="t-gaptext"></p><button class="btn warn" id="t-catch"></button>
     </div>
     <button id="t-mini" class="mini"><span id="t-minigrid" aria-hidden="true"></span><span id="t-minitext"></span></button>
     <p id="t-install" class="tip" hidden></p>
@@ -47,16 +39,17 @@
 
   <section id="v-year" class="view" hidden>
     <h1 id="y-title"></h1>
-    <p id="y-sum" class="note left"></p>
+    <dl class="stats"><div><dt id="y-okl"></dt><dd id="y-ok"></dd></div><div><dt id="y-gapl"></dt><dd id="y-gap"></dd></div><div><dt>Liegestütze</dt><dd id="y-total"></dd></div></dl>
+    <p id="y-sum" class="note"></p>
     <ul class="legend">
       <li><i class="dot done"></i>Erreicht</li><li><i class="dot late"></i>Nachgeholt</li>
-      <li><i class="dot hand"></i>Von Hand</li><li><i class="dot partial" style="--p:50%"></i>Angefangen</li><li><i class="dot gap"></i>Lücke</li>
+      <li><i class="dot hand"></i>Von Hand</li><li><i class="dot partial" style="--p:60%"></i>Angefangen</li><li><i class="dot gap"></i>Lücke</li>
     </ul>
     <div id="y-months"></div>
   </section>
 
   <section id="v-settings" class="view" hidden>
-    <h1>Einstellungen</h1>
+    <h1>Optionen</h1>
     <fieldset><legend>Ansage pro Wiederholung</legend>
       <div class="seg" data-setting="sound"><label><input type="radio" name="sound" value="voice"><span>Stimme</span></label><label><input type="radio" name="sound" value="beep"><span>Nur Ton</span></label><label><input type="radio" name="sound" value="off"><span>Aus</span></label></div></fieldset>
     <fieldset><legend>Wie tief musst du runter?</legend>
@@ -64,25 +57,27 @@
       <p class="help">Zählt die Kamera zu wenig, wähle «Locker». Zählt sie zu viel, wähle «Streng».</p></fieldset>
     <div class="block"><h2>Tägliche Erinnerung</h2>
       <p class="help">Offline-Apps können sich nicht selbst melden. Dein Kalender schon: Die App erstellt dafür einen täglichen Termin.</p>
-      <div class="row"><label for="s-time">Uhrzeit</label><input type="time" id="s-time"><button class="btn line" id="s-ics">In den Kalender</button></div></div>
+      <div class="row"><label for="s-time">Uhrzeit</label><input type="time" id="s-time"><button class="btn" id="s-ics">In den Kalender</button></div></div>
     <div class="block"><h2>Sicherung</h2>
       <p class="help">Dein Stand liegt nur auf diesem Handy. Speichere ab und zu eine Sicherung.</p>
-      <div class="row"><button class="btn line" id="s-export">Sicherung speichern</button><button class="btn line" id="s-import">Sicherung laden</button><input type="file" id="s-file" accept=".json,application/json" hidden></div></div>
-    <div class="block"><h2>Ohne Internet</h2><p id="s-offline" class="help" role="status"></p><button class="btn line" id="s-load" hidden>Jetzt laden</button></div>
+      <div class="row"><button class="btn" id="s-export">Sicherung speichern</button><button class="btn" id="s-import">Sicherung laden</button><input type="file" id="s-file" accept=".json,application/json" hidden></div></div>
+    <div class="block"><h2>Ohne Internet</h2><p id="s-offline" class="help" role="status"></p><button class="btn" id="s-load" hidden>Jetzt laden</button></div>
     <p class="help">Die Kamerabilder werden nur auf deinem Handy ausgewertet, nie gespeichert und nie verschickt.</p>
   </section>
 </main>
 
 <nav aria-label="Ansichten">
-  <button data-view="today">Heute</button><button data-view="year">Jahr</button><button data-view="settings">Einstellungen</button>
+  <button data-view="today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6M6.5 6v12M17.5 6v12M21 9v6M6.5 12h11"/></svg>Heute</button>
+  <button data-view="year"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="4" d="M5 6h.01M12 6h.01M19 6h.01M5 12h.01M12 12h.01M19 12h.01M5 18h.01M12 18h.01M19 18h.01"/></svg>Jahr</button>
+  <button data-view="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h9M18 8h3M3 16h3M12 16h9"/><circle cx="15" cy="8" r="3"/><circle cx="9" cy="16" r="3"/></svg>Optionen</button>
 </nav>
 
 <dialog id="day" aria-labelledby="d-title">
   <h2 id="d-title"></h2><p id="d-text"></p><p id="d-hand" class="handnote"></p>
   <button class="btn main" id="d-start"></button>
   <div id="d-edit" class="stepper"><span id="d-editlabel">Von Hand anpassen</span><button id="d-minus" aria-label="Eine weniger">−</button><output id="d-count"></output><button id="d-plus" aria-label="Eine mehr">+</button></div>
-  <button class="btn line" id="d-all"></button>
-  <p id="d-help" class="help">Von Hand Eingetragenes bleibt in der Jahresliste als helle Scheibe sichtbar, bis du es mit der Kamera belegst.</p>
+  <button class="btn" id="d-all"></button>
+  <p id="d-help" class="help">Von Hand Eingetragenes bleibt in der Jahresliste als weisser Punkt sichtbar, bis du es mit der Kamera belegst.</p>
   <button class="btn plain" id="d-close">Schliessen</button>
 </dialog>
 

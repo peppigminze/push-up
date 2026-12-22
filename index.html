@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Liegestütz-Jahr</title>
+<meta name="description" content="Jeden Tag ein Liegestütz mehr. Die Kamera zählt mit, auch offline.">
+<meta name="theme-color" content="#12524c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Liegestütze">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="app.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<main id="main">
+  <section id="v-today" class="view">
+    <h1 id="t-date"></h1>
+    <div class="court">
+      <svg viewBox="0 0 390 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true" class="lines">
+        <path d="M-200 150H590" class="l-white"/><path d="M58-20V320M332-20V320" class="l-red"/>
+      </svg>
+      <svg viewBox="0 0 260 260" class="circle" aria-hidden="true">
+        <circle cx="130" cy="130" r="118" class="c-floor"/>
+        <circle cx="130" cy="130" r="118" class="c-line"/>
+        <circle cx="130" cy="130" r="118" class="c-tape" id="t-tape" pathLength="100"/>
+      </svg>
+      <p class="centre"><strong id="t-num"></strong><span id="t-unit"></span></p>
+    </div>
+    <p id="t-note" class="note"></p>
+    <div class="actions">
+      <button class="btn main" id="t-start"></button>
+      <button class="btn line" id="t-practice">Übungsrunde ohne Wertung</button>
+    </div>
+    <div id="t-gap" class="gapbar" hidden>
+      <p id="t-gaptext"></p><button class="btn red" id="t-catch"></button>
+    </div>
+    <button id="t-mini" class="mini"><span id="t-minigrid" aria-hidden="true"></span><span id="t-minitext"></span></button>
+    <p id="t-install" class="tip" hidden></p>
+  </section>
+
+  <section id="v-year" class="view" hidden>
+    <h1 id="y-title"></h1>
+    <p id="y-sum" class="note left"></p>
+    <ul class="legend">
+      <li><i class="dot done"></i>Erreicht</li><li><i class="dot late"></i>Nachgeholt</li>
+      <li><i class="dot partial" style="--p:50%"></i>Angefangen</li><li><i class="dot gap"></i>Lücke</li>
+    </ul>
+    <div id="y-months"></div>
+  </section>
+
+  <section id="v-settings" class="view" hidden>
+    <h1>Einstellungen</h1>
+    <fieldset><legend>Ansage pro Wiederholung</legend>
+      <div class="seg" data-setting="sound"><label><input type="radio" name="sound" value="voice"><span>Stimme</span></label><label><input type="radio" name="sound" value="beep"><span>Nur Ton</span></label><label><input type="radio" name="sound" value="off"><span>Aus</span></label></div></fieldset>
+    <fieldset><legend>Wie tief musst du runter?</legend>
+      <div class="seg" data-setting="sens"><label><input type="radio" name="sens" value="easy"><span>Locker</span></label><label><input type="radio" name="sens" value="normal"><span>Normal</span></label><label><input type="radio" name="sens" value="strict"><span>Streng</span></label></div>
+      <p class="help">Zählt die Kamera zu wenig, wähle «Locker». Zählt sie zu viel, wähle «Streng».</p></fieldset>
+    <div class="block"><h2>Tägliche Erinnerung</h2>
+      <p class="help">Offline-Apps können sich nicht selbst melden. Dein Kalender schon: Die App erstellt dafür einen täglichen Termin.</p>
+      <div class="row"><label for="s-time">Uhrzeit</label><input type="time" id="s-time"><button class="btn line" id="s-ics">In den Kalender</button></div></div>
+    <div class="block"><h2>Sicherung</h2>
+      <p class="help">Dein Stand liegt nur auf diesem Handy. Speichere ab und zu eine Sicherung.</p>
+      <div class="row"><button class="btn line" id="s-export">Sicherung speichern</button><button class="btn line" id="s-import">Sicherung laden</button><input type="file" id="s-file" accept=".json,application/json" hidden></div></div>
+    <div class="block"><h2>Ohne Internet</h2><p id="s-offline" class="help" role="status"></p><button class="btn line" id="s-load" hidden>Jetzt laden</button></div>
+    <p class="help">Die Kamerabilder werden nur auf deinem Handy ausgewertet, nie gespeichert und nie verschickt.</p>
+  </section>
+</main>
+
+<nav aria-label="Ansichten">
+  <button data-view="today">Heute</button><button data-view="year">Jahr</button><button data-view="settings">Einstellungen</button>
+</nav>
+
+<dialog id="day" aria-labelledby="d-title">
+  <h2 id="d-title"></h2><p id="d-text"></p>
+  <button class="btn main" id="d-start"></button>
+  <div id="d-edit" class="stepper"><span id="d-editlabel">Von Hand anpassen</span><button id="d-minus" aria-label="Eine weniger">−</button><output id="d-count"></output><button id="d-plus" aria-label="Eine mehr">+</button></div>
+  <button class="btn line" id="d-all"></button>
+  <button class="btn plain" id="d-close">Schliessen</button>
+</dialog>
+
+<section id="cam" hidden aria-label="Kamera">
+  <div class="stage"><video id="c-video" playsinline muted></video><canvas id="c-canvas" aria-hidden="true"></canvas>
+  <div class="c-top"><p id="c-title"></p><button id="c-flip" class="btn glass">Kamera wechseln</button></div>
+  <div class="depth" aria-hidden="true"><i id="c-depth"></i></div></div>
+  <div class="c-bottom">
+    <p id="c-hint" role="status"></p>
+    <div class="c-row"><p class="c-count"><strong id="c-num">0</strong><span id="c-goal"></span></p><button id="c-end" class="btn main">Beenden</button></div>
+  </div>
+</section>
+<p id="toast" role="status" hidden></p>
+<noscript>Diese App braucht JavaScript.</noscript>
+</body>
+</html>

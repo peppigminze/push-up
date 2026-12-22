@@ -1,0 +1,74 @@
+# Prompt: Liegestütz-Jahr
+
+Mit diesem Prompt wurde die App gebaut. Du kannst ihn einer KI geben, um sie
+weiterzuentwickeln oder neu zu bauen.
+
+---
+
+Du bist erfahrene Entwicklerin für mobile Web-Apps und Bewegungserkennung.
+Baue eine installierbare PWA auf Deutsch (Schweizer Schreibweise, kein ß), die
+mich durch ein Jahr Liegestütze begleitet und die Wiederholungen mit der
+Handykamera zählt.
+
+## Regeln der Challenge
+
+- Start am 1. Januar 2027. Das Tagesziel ist die Nummer des Tages im Jahr:
+  1. Januar = 1, 2. Januar = 2, 31. Dezember = 365.
+- Das Tagesziel darf auf mehrere Runden verteilt werden. Jede Wiederholung wird
+  sofort gespeichert, auch wenn die App mittendrin geschlossen wird.
+- Ein verpasster Tag ist eine Lücke. Es gibt keine Strafe und keinen Neustart.
+  Lücken lassen sich jederzeit nachholen, mit dem Ziel des verpassten Tages.
+- Künftige Tage lassen sich nicht im Voraus erledigen.
+- Vor dem Start zeigt die App einen Countdown. Eine Übungsrunde ohne Wertung ist
+  immer möglich.
+
+## Ansichten
+
+1. **Heute**: Tagesziel, Fortschritt, Startknopf, älteste Lücke mit Knopf zum
+   Nachholen, ganzes Jahr als kleine Punktübersicht.
+2. **Jahr**: alle Tage als Punkte, nach Monaten. Zustände müssen auch ohne Farbe
+   unterscheidbar sein: erreicht, nachgeholt, angefangen, Lücke, heute, künftig.
+   Tippen öffnet den Tag mit Start- oder Nachholknopf und Korrektur von Hand.
+3. **Einstellungen**: Ton, Empfindlichkeit, Kalender-Erinnerung, Sicherung
+   exportieren und importieren, Offline-Status.
+4. **Kamera**: Livebild, grosse Zahl, Tiefenanzeige, klare Hinweise zur Position.
+
+## Zählung
+
+- MediaPipe Pose Landmarker (lite), lokal auf dem Gerät, GPU mit Rückfall auf CPU.
+- Muss von vorne und von der Seite funktionieren.
+- Tiefe aus zwei Signalen: Ellbogenwinkel in 3D und Höhe der Schultern über den
+  Händen, relativ zur gestreckten Position.
+- Eine Wiederholung ist oben, unten, wieder oben. Getrennte Schwellen für oben
+  und unten verhindern Doppelzählungen.
+- Nicht zählen: Stehen, Armbewegungen mit bewegten Händen, halbe Wiederholungen,
+  Wackeln, kurzzeitig verlorene Person.
+- Die Zähllogik ist ein reines Modul ohne Kamera und DOM und hat Tests.
+- Beim Üben schaut man auf den Boden: jede Wiederholung wird angesagt.
+
+## Technik und Datenschutz
+
+- Statische Dateien ohne Build-Schritt, lauffähig auf GitHub Pages in einem
+  Unterordner. Alle Pfade relativ.
+- iPhone (Safari) und Android (Chrome), Hoch- und Querformat, sichere Ränder.
+- Nach dem ersten vollständigen Laden komplett offline, inklusive Kamera-Modell.
+  Der Ladefortschritt ist sichtbar.
+- Keine Server, Konten oder Analyse. Keine externen Dateien. Eine Content
+  Security Policy mit `connect-src 'self'` blockiert auch die Nutzungsstatistik,
+  die MediaPipe sonst an Google schickt.
+- Kamerabilder werden nie gespeichert oder übertragen.
+- Verständliche Meldungen bei verweigerter oder fehlender Kamera.
+
+## Gestaltung
+
+Die Welt ist die Turnhalle: petrolgrüner Hallenboden, aufgeklebte Spielfeldlinien
+in Weiss, Gelb und Rot. Das Tagesziel steht im Mittelkreis, der sich als gelbes
+Band füllt. Sonst ruhig. Schrift: Saira Extra Condensed für Zahlen und Titel,
+Saira für Text. Tippflächen mindestens 44 px, sichtbarer Tastaturfokus,
+reduzierte Bewegung respektieren.
+
+## Fertig, wenn
+
+- Tests für Datum, Lücken und Zähllogik grün sind,
+- die App im Browser ohne Netz startet und die Kamera-Erkennung offline läuft,
+- alle Ansichten bei 360 und 390 px Breite ohne Überlauf dargestellt werden.

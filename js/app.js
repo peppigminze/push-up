@@ -1,0 +1,261 @@
+import * as P from './plan.js';
+import * as store from './store.js';
+import * as sound from './sound.js';
+import { Session } from './camera.js';
+import { modelReady, loadModel } from './assets.js';
+import { reminderIcs } from './calendar.js';
+
+const $ = (id) => document.getElementById(id);
+const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const LABEL = { done: 'erreicht', late: 'nachgeholt', partial: 'angefangen', gap: 'Lücke', today: 'heute offen', future: 'kommt noch' };
+const today = () => P.keyOf(new Date());
+const long = (k, weekday = true) => P.parseKey(k).toLocaleDateString('de-CH', { ...(weekday && { weekday: 'long' }), day: 'numeric', month: 'long' });
+const short = (k) => { const d = P.parseKey(k); return `${d.getDate()}. ${MONTHS[d.getMonth()]}`; };
+const num = (n) => n.toLocaleString('de-CH');
+const pushups = (n) => (n === 1 ? '1 Liegestütz' : `${num(n)} Liegestütze`);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const countOf = (k) => store.days()[k]?.count ?? 0;
+
+let view = 'today', openDay = null, session = null, rendered = '';
+
+function toast(text) {
+  const t = $('toast'); t.textContent = text; t.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 4000);
+}
+function setCount(key, n) {
+  if (!store.setDay(key, P.withCount(key, store.days()[key], n, today()))) toast('Speichern fehlgeschlagen. Der Speicher deines Handys ist voll oder gesperrt.');
+}
+
+/* ---------- Heute ---------- */
+function renderToday() {
+  const now = new Date(), key = today(), before = P.daysUntilStart(now), year = P.challengeYear(now);
+  const started = before <= 0, goal = started ? P.goalOf(key) : 1, have = started ? countOf(key) : 0, done = started && have >= goal;
+  $('t-date').textContent = long(key);
+  $('t-tape').style.strokeDasharray = `${started ? Math.min(100, have / goal * 100) : 0} 100`;
+  $('t-start').hidden = !started;
+  $('t-practice').className = `btn ${started ? 'line' : 'main'}`;
+  if (!started) {
+    $('t-num').textContent = before;
+    $('t-unit').textContent = before === 1 ? 'Tag bis zum Start' : 'Tage bis zum Start';
+    $('t-note').textContent = 'Am 1. Januar beginnst du mit einem Liegestütz. Danach kommt jeden Tag einer dazu. Teste bis dahin die Kamera.';
+  } else {
+    $('t-num').textContent = num(done ? have : goal - have);
+    $('t-unit').textContent = done ? (have === 1 ? 'Liegestütz geschafft' : 'Liegestütze geschafft') : have ? `von ${num(goal)} übrig` : goal === 1 ? 'Liegestütz' : 'Liegestütze';
+    $('t-note').textContent = done ? (key.endsWith('12-31') ? 'Das war der letzte Tag des Jahres.' : `Morgen sind es ${num(goal + 1)}.`)
+      : have ? `${num(have)} sind schon gezählt.` : 'Du kannst sie auf mehrere Runden verteilen.';
+    $('t-start').textContent = done ? 'Weitere machen' : have ? 'Weiterzählen' : 'Kamera starten';
+  }
+  const open = started ? P.openKeys(year, store.days(), key) : [];
+  $('t-gap').hidden = !open.length;
+  if (open.length) {
+    const k = open[0], left = P.goalOf(k) - countOf(k);
+    $('t-gaptext').textContent = `${open.length === 1 ? '1 Lücke' : `${open.length} Lücken`}. Älteste: ${short(k)}, noch ${num(left)}.`;
+    $('t-catch').textContent = 'Nachholen'; $('t-catch').onclick = () => startSession(k);
+  }
+  const grid = $('t-minigrid'); grid.replaceChildren();
+  let ok = 0;
+  for (let m = 0; m < 12; m++) {
+    const row = el('span', 'mrow');
+    for (const k of P.yearKeys(year).filter((x) => +x.slice(5, 7) === m + 1)) {
+      const s = P.stateOf(k, store.days()[k], key); if (s === 'done' || s === 'late') ok++;
+      row.append(el('i', s));
+    }
+    grid.append(row);
+  }
+  $('t-minitext').textContent = `${ok} von ${P.daysInYear(year)} Tagen erreicht`;
+}
+
+/* ---------- Jahr ---------- */
+function renderYear() {
+  const key = today(), year = P.challengeYear(new Date()), keys = P.yearKeys(year), days = store.days();
+  $('y-title').textContent = `Dein Jahr ${year}`;
+  const st = keys.map((k) => P.stateOf(k, days[k], key));
+  const ok = st.filter((s) => s === 'done' || s === 'late').length, gaps = st.filter((s) => s === 'gap' || s === 'partial').length;
+  const total = keys.reduce((s, k) => s + (days[k]?.count ?? 0), 0);
+  $('y-sum').textContent = `${ok} Tage erreicht, ${gaps === 1 ? '1 Lücke' : `${gaps} Lücken`}, ${pushups(total)} gemacht. Die Zahl im Punkt ist das Tagesziel. Tippe auf einen Punkt, um den Tag zu öffnen.`;
+  const wrap = $('y-months'); wrap.replaceChildren();
+  MONTHS.forEach((name, m) => {
+    const box = el('section', 'month'), head = el('header'), grid = el('div', 'grid');
+    const idx = keys.map((_, i) => i).filter((i) => +keys[i].slice(5, 7) === m + 1);
+    head.append(el('h2', '', name), el('span', '', `${idx.filter((i) => st[i] === 'done' || st[i] === 'late').length} von ${idx.length}`));
+    for (const w of ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']) grid.append(el('span', '', w));
+    idx.forEach((i, n) => {
+      const k = keys[i], b = el('button', `dot ${st[i]}`, i + 1);
+      if (!n) b.style.gridColumnStart = (P.parseKey(k).getDay() + 6) % 7 + 1;
+      if (st[i] === 'partial') b.style.setProperty('--p', `${days[k].count / (i + 1) * 100}%`);
+      b.setAttribute('aria-label', `${short(k)}, ${pushups(i + 1)}, ${LABEL[st[i]]}`);
+      b.dataset.key = k; b.onclick = () => showDay(k);
+      grid.append(b);
+    });
+    box.append(head, grid); wrap.append(box);
+  });
+}
+
+/* ---------- Tag ---------- */
+function renderDay() {
+  const k = openDay, goal = P.goalOf(k), have = countOf(k), s = P.stateOf(k, store.days()[k], today()), future = s === 'future', ok = have >= goal;
+  $('d-title').textContent = long(k);
+  const doneOn = store.days()[k]?.doneOn;
+  $('d-text').textContent = future ? `An diesem Tag sind ${goal === 1 ? 'es 1 Liegestütz' : `es ${pushups(goal)}`}.`
+    : s === 'late' ? `${num(have)} von ${num(goal)}, nachgeholt am ${short(doneOn)}.`
+    : ok ? `${num(have)} von ${num(goal)}, erreicht.`
+    : `${num(have)} von ${num(goal)}, noch ${num(goal - have)}.`;
+  for (const id of ['d-start', 'd-edit', 'd-all']) $(id).hidden = future;
+  $('d-start').hidden = future || ok;
+  $('d-start').textContent = s === 'today' ? 'Kamera starten' : 'Mit Kamera nachholen';
+  $('d-count').textContent = num(have); $('d-minus').disabled = !have;
+  $('d-all').hidden = future || ok; $('d-all').textContent = 'Ohne Kamera als erledigt eintragen';
+}
+function showDay(k) { openDay = k; renderDay(); $('day').showModal(); }
+function edit(n) { setCount(openDay, n); renderDay(); }
+$('d-minus').onclick = () => edit(countOf(openDay) - 1);
+$('d-plus').onclick = () => edit(countOf(openDay) + 1);
+$('d-all').onclick = () => edit(P.goalOf(openDay));
+$('d-close').onclick = () => $('day').close();
+$('day').onclick = (e) => { if (e.target === $('day')) $('day').close(); };
+$('day').onclose = () => {
+  const y = scrollY; render(); scrollTo(0, y);
+  document.querySelector(`[data-key="${openDay}"]`)?.focus({ preventScroll: true });
+};
+$('d-start').onclick = () => { const k = openDay; $('day').close(); startSession(k); };
+
+/* ---------- Kamera ---------- */
+const HINT = {
+  lost: 'Ich sehe dich nicht. Schultern, Ellbogen und Hände müssen im Bild sein.',
+  posture: 'Geh in die Liegestützposition, die Hände unter den Schultern.',
+  straighten: 'Streck die Arme durch, dann geht es los.',
+  ready: 'Bereit. Los geht es.', go: 'Runter.', push: 'Und hoch.',
+};
+/** key = null: Übungsrunde */
+function startSession(key) {
+  if (session) return;
+  sound.unlock();
+  const goal = key ? P.goalOf(key) : 0, before = key ? countOf(key) : 0;
+  let n = before, announced = false, hint = '', hintAt = 0;
+  const cam = $('cam'), h = (t) => { $('c-hint').textContent = t; };
+  cam.hidden = false; cam.classList.toggle('reached', !!key && n >= goal);
+  document.body.style.overflow = 'hidden'; $('main').inert = true; document.querySelector('nav').inert = true;
+  $('c-title').textContent = !key ? 'Übungsrunde' : key === today() ? 'Heute' : `Nachholen: ${short(key)}`;
+  $('c-num').textContent = num(n); $('c-goal').textContent = key ? `von ${num(goal)}` : 'ohne Wertung';
+  $('c-end').textContent = 'Beenden'; $('c-depth').style.height = 0; $('c-flip').hidden = false;
+  h('Kamera wird gestartet.'); $('c-end').focus();
+  session = new Session({
+    video: $('c-video'), canvas: $('c-canvas'), sens: store.settings().sens, facing: store.settings().facing,
+    onLoad: (p) => h(p == null ? 'Stell das Handy auf den Boden, etwa 2 Meter vor dich oder quer neben dich.'
+      : p < 1 ? `Bewegungserkennung wird einmalig geladen: ${Math.round(p * 100)} %` : 'Bewegungserkennung startet.'),
+    onError: (t) => { h(t); $('c-flip').hidden = true; $('c-end').textContent = 'Schliessen'; },
+    onUpdate: (r) => {
+      $('c-depth').style.height = `${Math.min(100, r.depth * 100)}%`;
+      if (r.hint === 'ready' && !announced) { announced = true; sound.ready(); }
+      if (r.counted) {
+        n++; $('c-num').textContent = num(n);
+        cam.classList.remove('pop'); void cam.offsetWidth; cam.classList.add('pop');
+        if (key) setCount(key, n);
+        if (key && n === goal) { cam.classList.add('reached'); sound.goal(); $('c-end').textContent = 'Fertig'; }
+        else sound.rep(n);
+      }
+      const text = key && n >= goal ? (n > goal ? `Geschafft, plus ${n - goal}.` : 'Geschafft.') : HINT[r.hint];
+      // Hinweise nicht flackern lassen
+      const t = performance.now();
+      if (text !== hint && (t - hintAt > 500 || r.counted)) { hint = text; hintAt = t; h(text); }
+    },
+  });
+  session.start();
+}
+function endSession() {
+  session?.stop(); session = null;
+  $('cam').hidden = true; $('cam').classList.remove('pop');
+  document.body.style.overflow = ''; $('main').inert = false; document.querySelector('nav').inert = false;
+  render(); refreshOffline();
+}
+$('c-end').onclick = endSession;
+$('c-flip').onclick = async () => {
+  if (!session?.stream) return;
+  $('c-flip').disabled = true;
+  try { store.setSetting('facing', await session.flip()); } finally { $('c-flip').disabled = false; }
+};
+$('t-start').onclick = () => startSession(today());
+$('t-practice').onclick = () => startSession(null);
+
+/* ---------- Einstellungen ---------- */
+for (const seg of document.querySelectorAll('.seg')) seg.onchange = (e) => store.setSetting(seg.dataset.setting, e.target.value);
+$('s-time').onchange = (e) => { if (e.target.value) store.setSetting('remind', e.target.value.slice(0, 5)); };
+function renderSettings() {
+  const s = store.settings();
+  for (const n of ['sound', 'sens']) document.querySelector(`input[name=${n}][value=${s[n]}]`).checked = true;
+  $('s-time').value = s.remind;
+}
+async function giveFile(name, type, text) {
+  const file = new File([text], name, { type });
+  // Auf dem iPhone funktionieren Downloads in installierten Apps nur über das Teilen-Menü.
+  if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = el('a'); a.href = URL.createObjectURL(file); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+}
+$('s-ics').onclick = () => {
+  const year = P.challengeYear(new Date()), first = `${year}-01-01`, k = today();
+  giveFile('liegestuetze.ics', 'text/calendar', reminderIcs(store.settings().remind, k > first ? k : first, year));
+};
+$('s-export').onclick = () => giveFile(`liegestuetze-${today()}.json`, 'application/json', store.exportJson());
+$('s-import').onclick = () => $('s-file').click();
+$('s-file').onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { const n = store.importJson(await f.text()); renderSettings(); toast(n === 1 ? '1 Tag übernommen.' : `${n} Tage übernommen.`); }
+  catch { toast('Das ist keine Sicherung dieser App.'); }
+};
+async function refreshOffline() {
+  const sw = !!navigator.serviceWorker?.controller, ok = await modelReady().catch(() => false);
+  $('s-offline').textContent = ok && sw ? 'Bereit. Alles funktioniert ohne Internet, auch die Kamera.'
+    : 'Noch nicht vollständig geladen (rund 20 MB, einmalig).';
+  $('s-load').hidden = ok;
+}
+async function fetchModel() {
+  $('s-load').hidden = true;
+  try { await loadModel((p) => { $('s-offline').textContent = `Wird geladen: ${Math.round(p * 100)} %`; }); }
+  catch { $('s-offline').textContent = 'Laden abgebrochen. Prüfe die Internetverbindung.'; $('s-load').hidden = false; return; }
+  refreshOffline();
+}
+$('s-load').onclick = fetchModel;
+
+/* ---------- Rahmen ---------- */
+function render() {
+  rendered = today();
+  for (const v of ['today', 'year', 'settings']) $(`v-${v}`).hidden = v !== view;
+  for (const b of document.querySelectorAll('nav button')) b.dataset.view === view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+  ({ today: renderToday, year: renderYear, settings: renderSettings })[view]();
+}
+function go(v) {
+  view = v; render(); scrollTo(0, 0);
+  if (v === 'year') document.querySelector('.dot.today[data-key]')?.scrollIntoView({ block: 'center' });
+}
+for (const b of document.querySelectorAll('nav button')) b.onclick = () => go(b.dataset.view);
+$('t-mini').onclick = () => go('year');
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (session) endSession(); return; }
+  if (!$('day').open) { store.reload(); render(); }
+});
+setInterval(() => { if (rendered !== today() && !session && !$('day').open) render(); }, 30000);
+addEventListener('storage', () => { store.reload(); if (!session && !$('day').open) render(); });
+
+function installTip() {
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (standalone) return;
+  const t = $('t-install');
+  if (/iPhone|iPad/.test(navigator.userAgent)) {
+    t.textContent = 'Als App installieren: in Safari auf «Teilen» tippen, dann «Zum Home-Bildschirm». Mach das vor dem ersten Tag, denn die installierte App hat einen eigenen Speicher.'; t.hidden = false;
+  } else if (/Android/.test(navigator.userAgent)) {
+    t.textContent = 'Als App installieren: im Chrome-Menü «Zum Startbildschirm hinzufügen» wählen.'; t.hidden = false;
+  }
+}
+
+render(); installTip();
+navigator.storage?.persist?.().catch(() => {});
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(console.error);
+  navigator.serviceWorker.ready.then(() => fetchModel());
+  navigator.serviceWorker.addEventListener('controllerchange', refreshOffline);
+}
+refreshOffline();

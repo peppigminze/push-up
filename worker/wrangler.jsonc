@@ -3,7 +3,6 @@
   "main": "src/index.js",
   "compatibility_date": "2026-10-01",
   "workers_dev": true,
-  "routes": [{ "pattern": "erinnerung.peppigminze.com", "custom_domain": true }],
   "vars": { "APP_URL": "https://pushup.peppigminze.com/", "ORIGINS": "https://pushup.peppigminze.com https://peppigminze.github.io" },
   "durable_objects": { "bindings": [{ "name": "DEVICE", "class_name": "Device" }, { "name": "KEYS", "class_name": "Keys" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Device", "Keys"] }]

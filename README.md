@@ -3,7 +3,7 @@
 Handy-App für 2027: am 1. Januar ein Liegestütz, danach jeden Tag einer mehr.
 Die Kamera zählt mit, verpasste Tage lassen sich nachholen, von Hand Eingetragenes ist markiert, alles läuft offline.
 
-**App:** https://peppigminze.github.io/push-up/
+**App:** https://pushup.peppigminze.com/
 
 ## Installieren
 
@@ -19,8 +19,8 @@ Die Push-Nachrichten verschickt ein kleiner Cloudflare Worker im Ordner `worker/
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/peppigminze/push-up/tree/main/worker)
 
-Danach die Adresse (`https://….workers.dev`) in der App unter *Optionen* eintragen oder fest in `js/config.js`
-hinterlegen. Auf dem iPhone gehen Erinnerungen nur in der installierten App (ab iOS 16.4).
+Die Adresse des Diensts steht in `js/config.js`. Seine Variable `APP_URL` muss auf die Adresse der App zeigen,
+sonst blockiert der Browser die Anfragen. Auf dem iPhone gehen Erinnerungen nur in der installierten App (ab iOS 16.4).
 
 ## Entwickeln
 

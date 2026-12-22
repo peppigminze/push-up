@@ -5,11 +5,6 @@ Die Kamera zählt mit, verpasste Tage lassen sich nachholen, von Hand Eingetrage
 
 **App:** https://peppigminze.github.io/push-up/
 
-## Einmalig einschalten
-
-Im Repo unter *Settings > Pages*: Source «Deploy from a branch», Branch `main`,
-Ordner `/ (root)`, dann *Save*.
-
 ## Installieren
 
 - **iPhone:** Link in Safari öffnen, «Teilen», «Zum Home-Bildschirm».
@@ -17,6 +12,15 @@ Ordner `/ (root)`, dann *Save*.
 
 Danach die App einmal mit Internet öffnen, bis unter *Optionen* «Bereit» steht
 (rund 20 MB, einmalig).
+
+## Erinnerungen
+
+Die Push-Nachrichten verschickt ein kleiner Cloudflare Worker im Ordner `worker/` (Gratis-Konto genügt).
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/peppigminze/push-up/tree/main/worker)
+
+Danach die Adresse (`https://….workers.dev`) in der App unter *Optionen* eintragen oder fest in `js/config.js`
+hinterlegen. Auf dem iPhone gehen Erinnerungen nur in der installierten App (ab iOS 16.4).
 
 ## Entwickeln
 

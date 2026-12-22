@@ -3,7 +3,7 @@ import * as store from './store.js';
 import * as sound from './sound.js';
 import { Session } from './camera.js';
 import { modelReady, loadModel } from './assets.js';
-import { reminderIcs } from './calendar.js';
+import * as push from './push.js';
 
 const $ = (id) => document.getElementById(id);
 const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
@@ -25,6 +25,7 @@ function toast(text) {
   clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 4000);
 }
 function save(key, entry) {
+  push.syncSoon();
   if (!store.setDay(key, entry)) toast('Speichern fehlgeschlagen. Der Speicher deines Handys ist voll oder gesperrt.');
 }
 
@@ -204,7 +205,7 @@ function endSession() {
   session?.stop(); session = null;
   $('cam').hidden = true; $('cam').classList.remove('pop');
   document.body.style.overflow = ''; $('main').inert = false; document.querySelector('nav').inert = false;
-  render(); refreshOffline();
+  render(); refreshOffline(); push.syncSoon(0);
 }
 $('c-end').onclick = endSession;
 $('c-flip').onclick = async () => {
@@ -217,12 +218,54 @@ $('t-practice').onclick = () => startSession(null);
 
 /* ---------- Einstellungen ---------- */
 for (const seg of document.querySelectorAll('.seg')) seg.onchange = (e) => store.setSetting(seg.dataset.setting, e.target.value);
-$('s-time').onchange = (e) => { if (e.target.value) store.setSetting('remind', e.target.value.slice(0, 5)); };
 function renderSettings() {
   const s = store.settings();
   for (const n of ['sound', 'sens']) document.querySelector(`input[name=${n}][value=${s[n]}]`).checked = true;
-  $('s-time').value = s.remind;
+  renderPush();
 }
+/* Erinnerungen */
+let pushBusy = false;
+function renderPush(msg) {
+  const on = push.isOn(), linked = !!push.server(), times = store.settings().times;
+  const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const ios = push.isIos() && !installed, can = push.supported() && !ios, denied = can && Notification.permission === 'denied';
+  $('p-connect').hidden = linked;
+  $('p-toggle').hidden = !linked || !can || denied; $('p-toggle').disabled = pushBusy;
+  $('p-toggle').className = on ? 'btn' : 'btn main'; $('p-toggle').textContent = on ? 'Ausschalten' : 'Einschalten';
+  $('p-test').hidden = !on;
+  $('p-text').textContent = msg ?? (ios ? 'Auf dem iPhone gehen Erinnerungen nur in der installierten App. Füge sie zuerst zum Home-Bildschirm hinzu.'
+    : !can ? 'Dieser Browser kann keine Benachrichtigungen empfangen.'
+    : !linked ? 'Der Erinnerungsdienst ist noch nicht verbunden. Trage hier seine Adresse ein.'
+    : denied ? 'Benachrichtigungen sind gesperrt. Erlaube sie in den Einstellungen deines Handys für diese App.'
+    : on ? 'Eingeschaltet. Hast du dein Tagesziel erreicht, kommt an diesem Tag keine Erinnerung mehr.'
+    : 'Ausgeschaltet. Du bekommst zu diesen Zeiten eine Nachricht, solange dein Tagesziel offen ist.');
+  $('p-add').hidden = times.length >= 8;
+  $('p-times').replaceChildren(...times.map((t, i) => {
+    const li = el('li'), inp = el('input'), del = el('button', 'btn', 'Entfernen');
+    inp.type = 'time'; inp.value = t; inp.setAttribute('aria-label', `Erinnerung ${i + 1}`);
+    inp.onblur = () => { if (inp.value && inp.value !== t) setTimes(times.map((x, n) => (n === i ? inp.value.slice(0, 5) : x))); };
+    del.setAttribute('aria-label', `${t} entfernen`); del.onclick = () => setTimes(times.filter((_, n) => n !== i));
+    li.append(inp, del); return li;
+  }));
+}
+async function setTimes(list) {
+  store.setSetting('times', [...new Set(list)].sort()); renderPush();
+  try { await push.sync(); } catch { renderPush('Gespeichert, aber der Dienst ist gerade nicht erreichbar. Die App versucht es beim nächsten Öffnen nochmals.'); }
+}
+$('p-add').onclick = () => {
+  const have = store.settings().times;
+  setTimes([...have, ['12:00', '19:00', '07:00', '15:00', '10:00', '20:00', '18:00', '22:00', '08:00'].find((t) => !have.includes(t))]);
+};
+async function pushAction(fn, fail) {
+  if (pushBusy) return;
+  pushBusy = true; renderPush('Einen Moment.');
+  let msg; try { msg = await fn(); } catch (e) { console.warn(e); msg = e.name === 'Denied' ? undefined : fail; }
+  pushBusy = false; renderPush(msg);
+}
+$('p-link').onclick = () => pushAction(() => push.connect($('p-url').value), 'Unter dieser Adresse antwortet kein Erinnerungsdienst.');
+$('p-toggle').onclick = () => pushAction(push.isOn() ? push.disable : push.enable, 'Das hat nicht geklappt. Prüfe die Internetverbindung und versuche es nochmals.');
+$('p-test').onclick = () => pushAction(async () => { await push.test(); return 'Testnachricht verschickt. Sie sollte in wenigen Sekunden ankommen.'; }, 'Die Testnachricht ging nicht raus. Warte kurz und versuche es nochmals.');
+
 async function giveFile(name, type, text) {
   const file = new File([text], name, { type });
   // Auf dem iPhone funktionieren Downloads in installierten Apps nur über das Teilen-Menü.
@@ -232,10 +275,6 @@ async function giveFile(name, type, text) {
   const a = el('a'); a.href = URL.createObjectURL(file); a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
-$('s-ics').onclick = () => {
-  const year = P.challengeYear(new Date()), first = `${year}-01-01`, k = today();
-  giveFile('liegestuetze.ics', 'text/calendar', reminderIcs(store.settings().remind, k > first ? k : first, year));
-};
 $('s-export').onclick = () => giveFile(`liegestuetze-${today()}.json`, 'application/json', store.exportJson());
 $('s-import').onclick = () => $('s-file').click();
 $('s-file').onchange = async (e) => {
@@ -272,8 +311,9 @@ for (const b of document.querySelectorAll('nav button')) b.onclick = () => go(b.
 $('t-mini').onclick = () => go('year');
 
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { if (session) endSession(); return; }
+  if (document.hidden) { if (session) endSession(); push.syncSoon(0); return; }
   if (!$('day').open) { store.reload(); render(); }
+  push.syncSoon(0);
 });
 setInterval(() => { if (rendered !== today() && !session && !$('day').open) render(); }, 30000);
 addEventListener('storage', () => { store.reload(); if (!session && !$('day').open) render(); });
@@ -293,7 +333,7 @@ render(); installTip();
 navigator.storage?.persist?.().catch(() => {});
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(console.error);
-  navigator.serviceWorker.ready.then(() => fetchModel());
+  navigator.serviceWorker.ready.then(() => { fetchModel(); push.syncSoon(0); });
   navigator.serviceWorker.addEventListener('controllerchange', refreshOffline);
 }
 refreshOffline();

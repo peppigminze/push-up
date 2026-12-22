@@ -1,6 +1,6 @@
 import { isKey } from './plan.js';
 const KEY = 'liegestuetz-jahr';
-const DEFAULTS = { sound: 'voice', sens: 'normal', facing: 'user', remind: '18:00' };
+const DEFAULTS = { sound: 'voice', sens: 'normal', facing: 'user', times: ['09:00', '17:00', '21:00', '23:00'] };
 let data = read();
 
 function clean(raw) {
@@ -14,7 +14,8 @@ function clean(raw) {
   if (!['voice', 'beep', 'off'].includes(s.sound)) s.sound = DEFAULTS.sound;
   if (!['easy', 'normal', 'strict'].includes(s.sens)) s.sens = DEFAULTS.sens;
   if (!['user', 'environment'].includes(s.facing)) s.facing = DEFAULTS.facing;
-  if (!/^\d\d:\d\d$/.test(s.remind)) s.remind = DEFAULTS.remind;
+  s.times = Array.isArray(s.times) ? [...new Set(s.times.filter((t) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t)))].sort().slice(0, 8) : [...DEFAULTS.times];
+  delete s.remind;
   return { app: KEY, v: 1, days, settings: s };
 }
 function read() {

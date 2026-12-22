@@ -3,7 +3,7 @@ import { next, message } from './time.js';
 import { newVapid, send, unb64 } from './webpush.js';
 
 // Nur echte Push-Dienste, damit niemand den Dienst für andere Anfragen missbraucht
-const PUSH_HOSTS = /^(fcm\.googleapis\.com|web\.push\.apple\.com|([a-z0-9-]+\.)*push\.services\.mozilla\.com|([a-z0-9-]+\.)*notify\.windows\.com)$/;
+const PUSH_HOSTS = /^(fcm\.googleapis\.com|jmt\d+\.google\.com|web\.push\.apple\.com|([a-z0-9-]+\.)*push\.services\.mozilla\.com|([a-z0-9-]+\.)*notify\.windows\.com)$/;
 
 /** Ein gemeinsames Schlüsselpaar, beim ersten Aufruf erzeugt. Der private Teil verlässt den Dienst nie. */
 export class Keys extends DurableObject {

@@ -30,7 +30,14 @@ async function subscribe() {
   let sub = await reg.pushManager.getSubscription();
   const old = sub?.options.applicationServerKey;
   if (sub && old && String(new Uint8Array(old)) !== String(want)) { await sub.unsubscribe(); sub = null; }
-  return sub ?? reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: want });
+  if (sub) return sub;
+  const ask = () => reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: want });
+  // Googles Push-Dienst lehnt die erste Anmeldung manchmal kurz ab
+  for (const wait of [2000, 4000]) {
+    try { return await ask(); } catch (e) { if (e.name !== 'AbortError') throw e; }
+    await new Promise((r) => setTimeout(r, wait));
+  }
+  return ask();
 }
 /** Aus einem Fingertipp heraus aufrufen, sonst zeigt iOS die Frage nicht. */
 export async function enable() {

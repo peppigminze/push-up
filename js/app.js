@@ -261,7 +261,7 @@ $('p-add').onclick = () => {
 };
 function pushError(e) {
   if (!navigator.onLine) return 'Du bist offline. Verbinde dich mit dem Internet und versuche es nochmals.';
-  if (e.name === 'AbortError') return 'Der Browser konnte sich nicht für Benachrichtigungen anmelden. Öffne die App in Chrome und prüfe, ob die Google-Play-Dienste aktiv sind. (AbortError)';
+  if (e.name === 'AbortError') return `Dein Handy erreicht den Push-Dienst von Google nicht. Schalte VPN, Werbeblocker und privates DNS aus, starte das Handy neu und versuche es nochmals. (${e.message})`;
   if (e instanceof TypeError) return 'Der Erinnerungsdienst ist nicht erreichbar. Versuche es in ein paar Minuten nochmals.';
   return `Das hat nicht geklappt. (${e.name}: ${e.message})`;
 }

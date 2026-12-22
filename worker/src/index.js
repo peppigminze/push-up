@@ -75,7 +75,8 @@ function check(b) {
 
 export default {
   async fetch(req, env) {
-    const cors = { 'Access-Control-Allow-Origin': new URL(env.APP_URL).origin, 'Access-Control-Allow-Methods': 'GET, PUT, POST, DELETE', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
+    const allowed = env.ORIGINS.split(' '), origin = req.headers.get('Origin');
+    const cors = { 'Access-Control-Allow-Origin': allowed.includes(origin) ? origin : allowed[0], 'Access-Control-Allow-Methods': 'GET, PUT, POST, DELETE', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
     const json = (body, status = 200) => Response.json(body, { status, headers: cors });
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     const path = new URL(req.url).pathname;

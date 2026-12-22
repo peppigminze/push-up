@@ -1,9 +1,9 @@
 // Bei jeder Änderung an der App VERSION erhöhen, sonst bekommen installierte Handys kein Update.
-const VERSION = 1;
+const VERSION = 2;
 const SHELL = `liegestuetz-app-${VERSION}`, MODEL = 'liegestuetz-modell-1';
 const FILES = ['./', 'index.html', 'app.css', 'manifest.webmanifest',
   ...['app', 'plan', 'store', 'counter', 'camera', 'sound', 'assets', 'calendar'].map((f) => `js/${f}.js`),
-  'fonts/saira-latin-400-normal.woff2', 'fonts/saira-latin-600-normal.woff2', 'fonts/saira-extra-condensed-latin-700-normal.woff2',
+  'fonts/archivo-latin-400-normal.woff2', 'fonts/archivo-latin-600-normal.woff2', 'fonts/archivo-black-latin-400-normal.woff2', 'icons/boden.png',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

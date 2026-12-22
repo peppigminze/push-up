@@ -7,7 +7,7 @@ function clean(raw) {
   const days = {};
   for (const [k, e] of Object.entries(raw?.days ?? {})) {
     if (!isKey(k) || !Number.isInteger(e?.count) || e.count < 1 || e.count > 9999) continue;
-    days[k] = { count: e.count };
+    days[k] = { count: e.count, manual: Number.isInteger(e.manual) ? Math.max(0, Math.min(e.count, e.manual)) : 0 };
     if (typeof e.doneOn === 'string' && isKey(e.doneOn)) days[k].doneOn = e.doneOn;
   }
   const s = { ...DEFAULTS, ...raw?.settings };

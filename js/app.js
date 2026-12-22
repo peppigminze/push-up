@@ -7,7 +7,9 @@ import { reminderIcs } from './calendar.js';
 
 const $ = (id) => document.getElementById(id);
 const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
-const LABEL = { done: 'erreicht', late: 'nachgeholt', partial: 'angefangen', gap: 'Lücke', today: 'heute offen', future: 'kommt noch' };
+/** Klasse für den Punkt: erreichte Tage mit Handeintrag bekommen ein eigenes Aussehen. */
+const lookOf = (k, s) => (P.byHand(k, store.days()[k]) ? 'hand' : s);
+const LABEL = { done: 'erreicht', late: 'nachgeholt', hand: 'von Hand eingetragen', partial: 'angefangen', gap: 'Lücke', today: 'heute offen', future: 'kommt noch' };
 const today = () => P.keyOf(new Date());
 const long = (k, weekday = true) => P.parseKey(k).toLocaleDateString('de-CH', { ...(weekday && { weekday: 'long' }), day: 'numeric', month: 'long' });
 const short = (k) => { const d = P.parseKey(k); return `${d.getDate()}. ${MONTHS[d.getMonth()]}`; };
@@ -22,8 +24,8 @@ function toast(text) {
   const t = $('toast'); t.textContent = text; t.hidden = false;
   clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 4000);
 }
-function setCount(key, n) {
-  if (!store.setDay(key, P.withCount(key, store.days()[key], n, today()))) toast('Speichern fehlgeschlagen. Der Speicher deines Handys ist voll oder gesperrt.');
+function save(key, entry) {
+  if (!store.setDay(key, entry)) toast('Speichern fehlgeschlagen. Der Speicher deines Handys ist voll oder gesperrt.');
 }
 
 /* ---------- Heute ---------- */
@@ -31,6 +33,8 @@ function renderToday() {
   const now = new Date(), key = today(), before = P.daysUntilStart(now), year = P.challengeYear(now);
   const started = before <= 0, goal = started ? P.goalOf(key) : 1, have = started ? countOf(key) : 0, done = started && have >= goal;
   $('t-date').textContent = long(key);
+  $('t-ring').textContent = started ? `Tag ${goal} von ${P.daysInYear(year)}` : `Start am 1. Januar ${year}`;
+  $('t-plate').classList.toggle('full', done);
   $('t-tape').style.strokeDasharray = `${started ? Math.min(100, have / goal * 100) : 0} 100`;
   $('t-start').hidden = !started;
   $('t-practice').className = `btn ${started ? 'line' : 'main'}`;
@@ -43,6 +47,8 @@ function renderToday() {
     $('t-unit').textContent = done ? (have === 1 ? 'Liegestütz geschafft' : 'Liegestütze geschafft') : have ? `von ${num(goal)} übrig` : goal === 1 ? 'Liegestütz' : 'Liegestütze';
     $('t-note').textContent = done ? (key.endsWith('12-31') ? 'Das war der letzte Tag des Jahres.' : `Morgen sind es ${num(goal + 1)}.`)
       : have ? `${num(have)} sind schon gezählt.` : 'Du kannst sie auf mehrere Runden verteilen.';
+    const hand = store.days()[key]?.manual ?? 0;
+    if (hand) $('t-note').textContent += ` Davon ${num(hand)} von Hand eingetragen.`;
     $('t-start').textContent = done ? 'Weitere machen' : have ? 'Weiterzählen' : 'Kamera starten';
   }
   const open = started ? P.openKeys(year, store.days(), key) : [];
@@ -58,7 +64,7 @@ function renderToday() {
     const row = el('span', 'mrow');
     for (const k of P.yearKeys(year).filter((x) => +x.slice(5, 7) === m + 1)) {
       const s = P.stateOf(k, store.days()[k], key); if (s === 'done' || s === 'late') ok++;
-      row.append(el('i', s));
+      row.append(el('i', lookOf(k, s)));
     }
     grid.append(row);
   }
@@ -72,7 +78,8 @@ function renderYear() {
   const st = keys.map((k) => P.stateOf(k, days[k], key));
   const ok = st.filter((s) => s === 'done' || s === 'late').length, gaps = st.filter((s) => s === 'gap' || s === 'partial').length;
   const total = keys.reduce((s, k) => s + (days[k]?.count ?? 0), 0);
-  $('y-sum').textContent = `${ok} Tage erreicht, ${gaps === 1 ? '1 Lücke' : `${gaps} Lücken`}, ${pushups(total)} gemacht. Die Zahl im Punkt ist das Tagesziel. Tippe auf einen Punkt, um den Tag zu öffnen.`;
+  const hand = keys.filter((k) => P.byHand(k, days[k])).length;
+  $('y-sum').textContent = `${ok === 1 ? '1 Tag' : `${ok} Tage`} erreicht${hand ? `, davon ${hand} von Hand` : ''}. ${gaps === 1 ? '1 Lücke' : `${gaps} Lücken`}, ${pushups(total)}. Die Zahl auf der Scheibe ist das Tagesziel.`;
   const wrap = $('y-months'); wrap.replaceChildren();
   MONTHS.forEach((name, m) => {
     const box = el('section', 'month'), head = el('header'), grid = el('div', 'grid');
@@ -80,10 +87,10 @@ function renderYear() {
     head.append(el('h2', '', name), el('span', '', `${idx.filter((i) => st[i] === 'done' || st[i] === 'late').length} von ${idx.length}`));
     for (const w of ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']) grid.append(el('span', '', w));
     idx.forEach((i, n) => {
-      const k = keys[i], b = el('button', `dot ${st[i]}`, i + 1);
+      const k = keys[i], look = lookOf(k, st[i]), b = el('button', `dot ${look}`, i + 1);
       if (!n) b.style.gridColumnStart = (P.parseKey(k).getDay() + 6) % 7 + 1;
       if (st[i] === 'partial') b.style.setProperty('--p', `${days[k].count / (i + 1) * 100}%`);
-      b.setAttribute('aria-label', `${short(k)}, ${pushups(i + 1)}, ${LABEL[st[i]]}`);
+      b.setAttribute('aria-label', `${short(k)}, ${pushups(i + 1)}, ${LABEL[look]}${look === 'hand' && st[i] === 'late' ? ', nachgeholt' : ''}`);
       b.dataset.key = k; b.onclick = () => showDay(k);
       grid.append(b);
     });
@@ -100,17 +107,20 @@ function renderDay() {
     : s === 'late' ? `${num(have)} von ${num(goal)}, nachgeholt am ${short(doneOn)}.`
     : ok ? `${num(have)} von ${num(goal)}, erreicht.`
     : `${num(have)} von ${num(goal)}, noch ${num(goal - have)}.`;
-  for (const id of ['d-start', 'd-edit', 'd-all']) $(id).hidden = future;
-  $('d-start').hidden = future || ok;
-  $('d-start').textContent = s === 'today' ? 'Kamera starten' : 'Mit Kamera nachholen';
+  const e = store.days()[k], hand = P.byHand(k, e);
+  $('d-hand').hidden = !e?.manual;
+  $('d-hand').textContent = e?.manual ? `${num(P.cameraCount(e))} mit Kamera gezählt, ${num(e.manual)} von Hand eingetragen.` : '';
+  $('d-edit').hidden = $('d-help').hidden = future;
+  $('d-start').hidden = future || (ok && !hand);
+  $('d-start').textContent = hand ? 'Mit Kamera belegen' : s === 'today' ? 'Kamera starten' : 'Mit Kamera nachholen';
   $('d-count').textContent = num(have); $('d-minus').disabled = !have;
-  $('d-all').hidden = future || ok; $('d-all').textContent = 'Ohne Kamera als erledigt eintragen';
+  $('d-all').hidden = future || ok; $('d-all').textContent = `${num(goal - have)} von Hand eintragen`;
 }
 function showDay(k) { openDay = k; renderDay(); $('day').showModal(); }
-function edit(n) { setCount(openDay, n); renderDay(); }
-$('d-minus').onclick = () => edit(countOf(openDay) - 1);
-$('d-plus').onclick = () => edit(countOf(openDay) + 1);
-$('d-all').onclick = () => edit(P.goalOf(openDay));
+function edit(delta) { save(openDay, P.editByHand(openDay, store.days()[openDay], delta, today())); renderDay(); }
+$('d-minus').onclick = () => edit(-1);
+$('d-plus').onclick = () => edit(1);
+$('d-all').onclick = () => edit(P.goalOf(openDay) - countOf(openDay));
 $('d-close').onclick = () => $('day').close();
 $('day').onclick = (e) => { if (e.target === $('day')) $('day').close(); };
 $('day').onclose = () => {
@@ -130,13 +140,16 @@ const HINT = {
 function startSession(key) {
   if (session) return;
   sound.unlock();
-  const goal = key ? P.goalOf(key) : 0, before = key ? countOf(key) : 0;
+  const goal = key ? P.goalOf(key) : 0;
+  // Ist der Tag nur dank Handeintrag erreicht, zählt die Runde ab dem Stand der Kamera.
+  const prove = key && P.byHand(key, store.days()[key]);
+  const before = !key ? 0 : prove ? P.cameraCount(store.days()[key]) : countOf(key);
   let n = before, announced = false, hint = '', hintAt = 0;
   const cam = $('cam'), h = (t) => { $('c-hint').textContent = t; };
   cam.hidden = false; cam.classList.toggle('reached', !!key && n >= goal);
   document.body.style.overflow = 'hidden'; $('main').inert = true; document.querySelector('nav').inert = true;
   $('c-title').textContent = !key ? 'Übungsrunde' : key === today() ? 'Heute' : `Nachholen: ${short(key)}`;
-  $('c-num').textContent = num(n); $('c-goal').textContent = key ? `von ${num(goal)}` : 'ohne Wertung';
+  $('c-num').textContent = num(n); $('c-goal').textContent = key ? `von ${num(goal)}${prove ? ' mit Kamera' : ''}` : 'ohne Wertung';
   $('c-end').textContent = 'Beenden'; $('c-depth').style.height = 0; $('c-flip').hidden = false;
   h('Kamera wird gestartet.'); $('c-end').focus();
   session = new Session({
@@ -150,7 +163,7 @@ function startSession(key) {
       if (r.counted) {
         n++; $('c-num').textContent = num(n);
         cam.classList.remove('pop'); void cam.offsetWidth; cam.classList.add('pop');
-        if (key) setCount(key, n);
+        if (key) save(key, P.addCamera(key, store.days()[key], today()));
         if (key && n === goal) { cam.classList.add('reached'); sound.goal(); $('c-end').textContent = 'Fertig'; }
         else sound.rep(n);
       }

@@ -18,6 +18,8 @@ Handykamera zählt.
   sofort gespeichert, auch wenn die App mittendrin geschlossen wird.
 - Ein verpasster Tag ist eine Lücke. Es gibt keine Strafe und keinen Neustart.
   Lücken lassen sich jederzeit nachholen, mit dem Ziel des verpassten Tages.
+- Von Hand eintragen ist erlaubt, wird aber getrennt gespeichert und überall
+  angezeigt. Wer den Tag später mit der Kamera belegt, wird die Markierung los.
 - Künftige Tage lassen sich nicht im Voraus erledigen.
 - Vor dem Start zeigt die App einen Countdown. Eine Übungsrunde ohne Wertung ist
   immer möglich.
@@ -27,7 +29,7 @@ Handykamera zählt.
 1. **Heute**: Tagesziel, Fortschritt, Startknopf, älteste Lücke mit Knopf zum
    Nachholen, ganzes Jahr als kleine Punktübersicht.
 2. **Jahr**: alle Tage als Punkte, nach Monaten. Zustände müssen auch ohne Farbe
-   unterscheidbar sein: erreicht, nachgeholt, angefangen, Lücke, heute, künftig.
+   unterscheidbar sein: erreicht, nachgeholt, von Hand, angefangen, Lücke, heute, künftig.
    Tippen öffnet den Tag mit Start- oder Nachholknopf und Korrektur von Hand.
 3. **Einstellungen**: Ton, Empfindlichkeit, Kalender-Erinnerung, Sicherung
    exportieren und importieren, Offline-Status.
@@ -61,10 +63,11 @@ Handykamera zählt.
 
 ## Gestaltung
 
-Die Welt ist die Turnhalle: petrolgrüner Hallenboden, aufgeklebte Spielfeldlinien
-in Weiss, Gelb und Rot. Das Tagesziel steht im Mittelkreis, der sich als gelbes
-Band füllt. Sonst ruhig. Schrift: Saira Extra Condensed für Zahlen und Titel,
-Saira für Text. Tippflächen mindestens 44 px, sichtbarer Tastaturfokus,
+Die Welt ist der Kraftraum: schwarzer Gummiboden mit farbigen Sprenkeln,
+Hantelscheiben in Wettkampffarben, Kreide. Das Tagesziel steht auf einer grossen
+Scheibe, deren Rand sich rot füllt. Jeder Tag im Jahr ist eine kleine Scheibe:
+Rot = mit Kamera erreicht, Blau = nachgeholt, Kreideweiss = von Hand, gelber
+Ring = Lücke. Schrift: Archivo Black für Zahlen und Titel, Archivo für Text. Tippflächen mindestens 44 px, sichtbarer Tastaturfokus,
 reduzierte Bewegung respektieren.
 
 ## Fertig, wenn

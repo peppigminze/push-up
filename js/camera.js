@@ -103,7 +103,7 @@ export class Session {
       ids.forEach((i, n) => g[n ? 'lineTo' : 'moveTo'](lm[i].x * c.width, lm[i].y * c.height)); g.stroke();
     };
     line([11, 12], '#fff'); line([11, 23], '#fff'); line([12, 24], '#fff');
-    line([11, 13, 15], '#ffd23f'); line([12, 14, 16], '#ffd23f');
+    line([11, 13, 15], '#ff3b3f'); line([12, 14, 16], '#ff3b3f');
   }
   async keepAwake() {
     try {

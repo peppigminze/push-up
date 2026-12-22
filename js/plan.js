@@ -29,10 +29,22 @@ export function yearKeys(year) {
 export const openKeys = (year, days, todayKey) =>
   yearKeys(year).filter((k) => ['gap', 'partial'].includes(stateOf(k, days[k], todayKey)));
 
-/** Neuer Eintrag nach Änderung der Anzahl. doneOn bleibt beim ersten Erreichen stehen. */
-export function withCount(key, entry, count, todayKey) {
-  const c = Math.max(0, Math.min(9999, Math.round(count)));
-  const next = { count: c };
-  if (c >= goalOf(key)) next.doneOn = entry?.doneOn ?? todayKey;
+/** Eintrag: count = alle, manual = davon von Hand. doneOn bleibt beim ersten Erreichen stehen. */
+function entryOf(key, old, count, manual, todayKey) {
+  const next = { count, manual };
+  if (count >= goalOf(key)) next.doneOn = old?.doneOn ?? todayKey;
   return next;
 }
+/** Eine von der Kamera gezählte Wiederholung. Ist das Ziel schon erreicht, ersetzt sie eine von Hand eingetragene. */
+export function addCamera(key, old, todayKey) {
+  const count = old?.count ?? 0, manual = old?.manual ?? 0;
+  return manual && count >= goalOf(key) ? entryOf(key, old, count, manual - 1, todayKey) : entryOf(key, old, count + 1, manual, todayKey);
+}
+/** Änderung von Hand. Alles Hinzugefügte gilt als "von Hand", abgezogen wird zuerst davon. */
+export function editByHand(key, old, delta, todayKey) {
+  const count = old?.count ?? 0, manual = old?.manual ?? 0, next = Math.max(0, Math.min(9999, count + delta));
+  return entryOf(key, old, next, Math.max(0, manual + next - count), todayKey);
+}
+export const cameraCount = (entry) => (entry?.count ?? 0) - (entry?.manual ?? 0);
+/** Tag erreicht, aber nicht allein mit der Kamera belegt */
+export const byHand = (key, entry) => (entry?.count ?? 0) >= goalOf(key) && cameraCount(entry) < goalOf(key);

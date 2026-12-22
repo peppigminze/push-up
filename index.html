@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Liegestütz-Jahr</title>
 <meta name="description" content="Jeden Tag ein Liegestütz mehr. Die Kamera zählt mit, auch offline.">
-<meta name="theme-color" content="#12524c">
+<meta name="theme-color" content="#141517">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -20,14 +20,16 @@
 <main id="main">
   <section id="v-today" class="view">
     <h1 id="t-date"></h1>
-    <div class="court">
-      <svg viewBox="0 0 390 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true" class="lines">
-        <path d="M-200 150H590" class="l-white"/><path d="M58-20V320M332-20V320" class="l-red"/>
-      </svg>
-      <svg viewBox="0 0 260 260" class="circle" aria-hidden="true">
-        <circle cx="130" cy="130" r="118" class="c-floor"/>
-        <circle cx="130" cy="130" r="118" class="c-line"/>
-        <circle cx="130" cy="130" r="118" class="c-tape" id="t-tape" pathLength="100"/>
+    <div class="plate" id="t-plate">
+      <svg viewBox="0 0 320 320" aria-hidden="true">
+        <defs><path id="arc" d="M52 160a108 108 0 0 1 216 0"/></defs>
+        <circle cx="160" cy="160" r="156" class="p-rubber"/>
+        <circle cx="160" cy="160" r="143" class="p-track"/>
+        <circle cx="160" cy="160" r="143" class="p-tape" id="t-tape" pathLength="100" transform="rotate(-90 160 160)"/>
+        <circle cx="160" cy="160" r="129" class="p-groove"/>
+        <circle cx="160" cy="160" r="94" class="p-hub"/>
+        <text class="p-text"><textPath href="#arc" startOffset="50%" id="t-ring"></textPath></text>
+        <path d="M66 214l-13 8M254 214l13 8M160 268v15" class="p-cast"/>
       </svg>
       <p class="centre"><strong id="t-num"></strong><span id="t-unit"></span></p>
     </div>
@@ -48,7 +50,7 @@
     <p id="y-sum" class="note left"></p>
     <ul class="legend">
       <li><i class="dot done"></i>Erreicht</li><li><i class="dot late"></i>Nachgeholt</li>
-      <li><i class="dot partial" style="--p:50%"></i>Angefangen</li><li><i class="dot gap"></i>Lücke</li>
+      <li><i class="dot hand"></i>Von Hand</li><li><i class="dot partial" style="--p:50%"></i>Angefangen</li><li><i class="dot gap"></i>Lücke</li>
     </ul>
     <div id="y-months"></div>
   </section>
@@ -76,10 +78,11 @@
 </nav>
 
 <dialog id="day" aria-labelledby="d-title">
-  <h2 id="d-title"></h2><p id="d-text"></p>
+  <h2 id="d-title"></h2><p id="d-text"></p><p id="d-hand" class="handnote"></p>
   <button class="btn main" id="d-start"></button>
   <div id="d-edit" class="stepper"><span id="d-editlabel">Von Hand anpassen</span><button id="d-minus" aria-label="Eine weniger">−</button><output id="d-count"></output><button id="d-plus" aria-label="Eine mehr">+</button></div>
   <button class="btn line" id="d-all"></button>
+  <p id="d-help" class="help">Von Hand Eingetragenes bleibt in der Jahresliste als helle Scheibe sichtbar, bis du es mit der Kamera belegst.</p>
   <button class="btn plain" id="d-close">Schliessen</button>
 </dialog>
 

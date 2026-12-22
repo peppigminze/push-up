@@ -1,7 +1,7 @@
 # Liegestütz-Jahr
 
 Handy-App für 2027: am 1. Januar ein Liegestütz, danach jeden Tag einer mehr.
-Die Kamera zählt mit, verpasste Tage lassen sich nachholen, alles läuft offline.
+Die Kamera zählt mit, verpasste Tage lassen sich nachholen, von Hand Eingetragenes ist markiert, alles läuft offline.
 
 **App:** https://peppigminze.github.io/push-up/
 
@@ -26,4 +26,4 @@ Danach die App einmal mit Internet öffnen, bis unter *Einstellungen* «Bereit»
 - `PROMPT.md` ist der Prompt, nach dem die App gebaut wurde.
 
 Die Bewegungserkennung ist [MediaPipe](https://github.com/google-ai-edge/mediapipe) (Apache 2.0),
-die Schrift Saira (SIL OFL). Beide liegen mit Lizenz im Repo.
+die Schrift Archivo (SIL OFL). Beide liegen mit Lizenz im Repo.

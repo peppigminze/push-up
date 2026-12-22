@@ -5,6 +5,9 @@ import { Session } from './camera.js';
 import { modelReady, loadModel } from './assets.js';
 import * as push from './push.js';
 
+// Kamera, Offline-Modus und Benachrichtigungen gibt es nur über HTTPS.
+if (location.protocol === 'http:' && !['localhost', '127.0.0.1'].includes(location.hostname)) location.replace(location.href.replace('http:', 'https:'));
+
 const $ = (id) => document.getElementById(id);
 const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 /** Klasse für den Punkt: erreichte Tage mit Handeintrag bekommen ein eigenes Aussehen. */

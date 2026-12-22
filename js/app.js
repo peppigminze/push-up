@@ -231,12 +231,19 @@ let pushBusy = false;
 function renderPush(msg) {
   const on = push.isOn(), linked = !!push.server(), times = store.settings().times;
   const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  const ios = push.isIos() && !installed, can = push.supported() && !ios, denied = can && Notification.permission === 'denied';
+  const ios = push.isIos() && !installed, can = push.supported() && !ios, denied = can && Notification.permission === 'denied', ntfy = push.viaNtfy(), droid = push.isAndroid() && linked;
   $('p-connect').hidden = linked;
-  $('p-toggle').hidden = !linked || !can || denied; $('p-toggle').disabled = pushBusy;
+  $('p-toggle').hidden = !linked || !(on && ntfy) && (!can || denied); $('p-toggle').disabled = pushBusy;
   $('p-toggle').className = on ? 'btn' : 'btn main'; $('p-toggle').textContent = on ? 'Ausschalten' : 'Einschalten';
   $('p-test').hidden = !on;
-  $('p-text').textContent = msg ?? (ios ? 'Auf dem iPhone gehen Erinnerungen nur in der installierten App. Füge sie zuerst zum Home-Bildschirm hinzu.'
+  $('p-ntfy').hidden = on || !droid; $('p-ntfy').disabled = pushBusy;
+  $('p-steps').hidden = $('p-manual').hidden = !(on && ntfy);
+  if (on && ntfy) {
+    const { host, topic } = push.channel();
+    $('p-open').href = `ntfy://${host}/${topic}?display=Liegest%C3%BCtze`; $('p-topic').textContent = topic; $('p-host').textContent = `https://${host}`;
+  }
+  $('p-text').textContent = msg ?? (on && ntfy ? 'Eingeschaltet über ntfy. Hast du dein Tagesziel erreicht, kommt an diesem Tag keine Erinnerung mehr.'
+    : ios ? 'Auf dem iPhone gehen Erinnerungen nur in der installierten App. Füge sie zuerst zum Home-Bildschirm hinzu.'
     : !can ? 'Dieser Browser kann keine Benachrichtigungen empfangen.'
     : !linked ? 'Der Erinnerungsdienst ist noch nicht verbunden. Trage hier seine Adresse ein.'
     : denied ? 'Benachrichtigungen sind gesperrt. Erlaube sie in den Einstellungen deines Handys für diese App.'
@@ -261,7 +268,7 @@ $('p-add').onclick = () => {
 };
 function pushError(e) {
   if (!navigator.onLine) return 'Du bist offline. Verbinde dich mit dem Internet und versuche es nochmals.';
-  if (e.name === 'AbortError') return `Dein Handy erreicht den Push-Dienst von Google nicht. Schalte VPN, Werbeblocker und privates DNS aus, starte das Handy neu und versuche es nochmals. (${e.message})`;
+  if (e.name === 'AbortError') return `Chrome konnte sich nicht beim Push-Dienst von Google anmelden. ${push.isAndroid() ? 'Nimm stattdessen «Über ntfy empfangen».' : 'Versuche es später nochmals.'} (${e.message})`;
   if (e instanceof TypeError) return 'Der Erinnerungsdienst ist nicht erreichbar. Versuche es in ein paar Minuten nochmals.';
   return `Das hat nicht geklappt. (${e.name}: ${e.message})`;
 }
@@ -273,7 +280,12 @@ async function pushAction(fn, fail) {
 }
 $('p-link').onclick = () => pushAction(() => push.connect($('p-url').value), 'Unter dieser Adresse antwortet kein Erinnerungsdienst.');
 $('p-toggle').onclick = () => pushAction(push.isOn() ? push.disable : push.enable, pushError);
-$('p-test').onclick = () => pushAction(async () => { await push.test(); return 'Testnachricht verschickt. Sie sollte in wenigen Sekunden ankommen.'; }, 'Die Testnachricht ging nicht raus. Warte kurz und versuche es nochmals.');
+$('p-ntfy').onclick = () => pushAction(push.enableNtfy, pushError);
+$('p-test').onclick = () => pushAction(async () => {
+  const { seen } = await push.test();
+  if (push.viaNtfy()) return seen ? 'Testnachricht verschickt. Sie sollte innerhalb einer Minute in ntfy ankommen.'
+    : 'Testnachricht bereit, aber ntfy ist noch nicht verbunden. Öffne zuerst den Kanal in ntfy, dann erscheint sie dort.';
+  return 'Testnachricht verschickt. Sie sollte in wenigen Sekunden ankommen.'; }, 'Die Testnachricht ging nicht raus. Warte kurz und versuche es nochmals.');
 
 async function giveFile(name, type, text) {
   const file = new File([text], name, { type });

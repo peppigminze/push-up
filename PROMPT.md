@@ -58,7 +58,9 @@ Handykamera zählt.
 - Erinnerungen per Web Push, Standard 09:00, 17:00, 21:00 und 23:00, frei
   einstellbar. Ist das Tagesziel erreicht, kommt keine mehr. Dafür gibt es einen
   kleinen Cloudflare Worker (`worker/`), der nur Abo, Uhrzeiten, Zeitzone und den
-  heutigen Stand kennt. Alles andere läuft ohne Server.
+  heutigen Stand kennt. Alles andere läuft ohne Server. Für Android-Handys,
+  bei denen Chrome Google-Push nicht erreicht, bietet der Worker einen privaten
+  Kanal für die ntfy-App an.
 - Keine Konten oder Analyse. Keine externen Dateien. Eine Content
   Security Policy mit `connect-src` nur auf die eigene Seite und den Dienst blockiert auch die Nutzungsstatistik,
   die MediaPipe sonst an Google schickt.

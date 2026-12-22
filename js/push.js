@@ -8,6 +8,10 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catc
 
 export const server = () => PUSH_SERVER || st.server || '';
 export const isOn = () => !!(st.on && server());
+export const viaNtfy = () => st.via === 'ntfy';
+export const isAndroid = () => /Android/.test(navigator.userAgent);
+/** Kanal für die ntfy-App. Der Name ist geheim: Wer ihn kennt, kann mitlesen. */
+export const channel = () => ({ host: new URL(server()).host, topic: `liegestuetze-${st.id}` });
 export const isIos = () => /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 export const supported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 
@@ -42,23 +46,27 @@ async function subscribe() {
 /** Aus einem Fingertipp heraus aufrufen, sonst zeigt iOS die Frage nicht. */
 export async function enable() {
   if (await Notification.requestPermission() !== 'granted') throw Object.assign(new Error('blockiert'), { name: 'Denied' });
+  await turnOn('push');
+}
+/** Zweiter Weg für Android-Handys, bei denen Chrome Google-Push nicht erreicht */
+export const enableNtfy = () => turnOn('ntfy');
+async function turnOn(via) {
   st.id ??= [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
-  st.on = true; save();
+  st.on = true; st.via = via; save();
   try { await sync(); } catch (e) { st.on = false; save(); throw e; }
 }
 export async function disable() {
   st.on = false; save();
-  const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
-  await sub?.unsubscribe();
+  if (!viaNtfy()) await (await (await navigator.serviceWorker.ready).pushManager.getSubscription())?.unsubscribe();
   if (st.id) await call(`/device/${st.id}`, 'DELETE').catch(() => {}); // ohne Abo kommt ohnehin nichts mehr an
 }
 /** Uhrzeiten und heutigen Stand an den Dienst melden */
 export async function sync() {
   if (!isOn()) return;
-  if (Notification.permission !== 'granted') { st.on = false; save(); return; }
-  const sub = (await subscribe()).toJSON(), day = keyOf(new Date());
+  if (!viaNtfy() && Notification.permission !== 'granted') { st.on = false; save(); return; }
+  const day = keyOf(new Date()), sub = viaNtfy() ? null : (await subscribe()).toJSON();
   await call(`/device/${st.id}`, 'PUT', {
-    sub: { endpoint: sub.endpoint, keys: sub.keys }, times: store.settings().times,
+    ...(sub ? { sub: { endpoint: sub.endpoint, keys: sub.keys } } : { via: 'ntfy' }), times: store.settings().times,
     tz: Intl.DateTimeFormat().resolvedOptions().timeZone, progress: { day, count: store.days()[day]?.count ?? 0 },
   });
 }

@@ -31,3 +31,10 @@ test('Verschlüsselung lässt sich vom Empfänger öffnen (RFC 8291)', async () 
   const out = Buffer.concat([d.update(ct.subarray(0, -16)), d.final()]);
   assert.equal(out.at(-1), 2); assert.equal(out.subarray(0, -1).toString(), 'Grüezi');
 });
+test('ntfy-Kanal: nur Neues, nichts Abgelaufenes', async () => {
+  const { after, wire, TOPIC } = await import('../worker/src/ntfy.js');
+  const at = 1e12, m = (id, ago, until) => ({ id, time: (at - ago) / 1000, until: at + until });
+  const log = [m('a', 7200e3, -1), m('b', 1800e3, 1), m('c', 60e3, 1)], ids = (s) => after(log, s, at).map((x) => x.id).join('');
+  assert.equal(ids('all'), 'bc'); assert.equal(ids('none'), 'c'); assert.equal(ids('a'), 'bc'); assert.equal(ids('b'), 'c'); assert.equal(ids('c'), ''); assert.equal(ids('weg'), 'bc');
+  assert.ok(!wire(log[2]).includes('until')); assert.ok(TOPIC.test(`/liegestuetze-${'a'.repeat(32)}/json`)); assert.ok(!TOPIC.test('/liegestuetze-a/json'));
+});

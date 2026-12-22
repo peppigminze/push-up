@@ -58,9 +58,15 @@
     <div class="block"><h2>Erinnerungen</h2>
       <p id="p-text" class="help" role="status"></p>
       <div id="p-connect" class="row"><input type="url" id="p-url" placeholder="https://….workers.dev" aria-label="Adresse des Erinnerungsdiensts" autocapitalize="off" spellcheck="false"><button class="btn" id="p-link">Verbinden</button></div>
+      <ol id="p-steps" class="steps" hidden>
+        <li><p>Installiere die kostenlose App ntfy und erlaube ihr Mitteilungen.</p><a class="btn" href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">ntfy im Play Store</a></li>
+        <li><p>Öffne deinen privaten Kanal in ntfy.</p><a class="btn main" id="p-open">Kanal in ntfy öffnen</a></li>
+        <li><p>Stelle in den Handy-Einstellungen für ntfy den Akku auf «Keine Beschränkungen» und erlaube den Autostart. Sonst beendet dein Handy die App im Hintergrund.</p></li>
+      </ol>
+      <details id="p-manual" class="help" hidden><summary>Kanal von Hand eintragen</summary><p>In ntfy auf + tippen, «Anderen Server verwenden» wählen.</p><p>Thema: <code id="p-topic"></code></p><p>Server: <code id="p-host"></code></p></details>
       <ul id="p-times" class="times"></ul>
       <div class="row"><button class="btn" id="p-add">Uhrzeit hinzufügen</button></div>
-      <div class="row"><button class="btn main" id="p-toggle"></button><button class="btn" id="p-test">Testnachricht</button></div></div>
+      <div class="row"><button class="btn main" id="p-toggle"></button><button class="btn" id="p-ntfy">Über ntfy empfangen</button><button class="btn" id="p-test">Testnachricht</button></div></div>
     <div class="block"><h2>Sicherung</h2>
       <p class="help">Dein Stand liegt nur auf diesem Handy. Speichere ab und zu eine Sicherung.</p>
       <div class="row"><button class="btn" id="s-export">Sicherung speichern</button><button class="btn" id="s-import">Sicherung laden</button><input type="file" id="s-file" accept=".json,application/json" hidden></div></div>

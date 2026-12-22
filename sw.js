@@ -1,5 +1,5 @@
 // Bei jeder Änderung an der App VERSION erhöhen, sonst bekommen installierte Handys kein Update.
-const VERSION = 8;
+const VERSION = 9;
 const SHELL = `liegestuetz-app-${VERSION}`, MODEL = 'liegestuetz-modell-1';
 const FILES = ['./', 'index.html', 'app.css', 'manifest.webmanifest',
   ...['app', 'plan', 'store', 'counter', 'camera', 'sound', 'assets', 'push', 'config'].map((f) => `js/${f}.js`),
